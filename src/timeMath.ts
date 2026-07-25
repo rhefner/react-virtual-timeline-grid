@@ -20,11 +20,11 @@ export function chooseTickStep(pxPerMs: number, minTickPx = 96): number {
   return STEPS[STEPS.length - 1];
 }
 
-export function makeTicks(startMs: number, endMs: number, pxPerMs: number): TimeTick[] {
+export function makeTicks(startMs: number, endMs: number, pxPerMs: number, locale = "en-US", timeZone = "UTC"): TimeTick[] {
   const step = chooseTickStep(pxPerMs);
   const first = Math.floor(startMs / step) * step;
   const ticks: TimeTick[] = [];
-  const fmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const fmt = new Intl.DateTimeFormat(locale, { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone });
   for (let t = first; t <= endMs + step; t += step) {
     ticks.push({
       key: String(t),

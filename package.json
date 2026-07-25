@@ -11,6 +11,13 @@
   "files": [
     "dist"
   ],
+  "sideEffects": [
+    "**/*.css",
+    "./dist/*.css"
+  ],
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "main": "dist/index.cjs",
   "module": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -32,9 +39,10 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:perf": "playwright test tests/e2e/performance.spec.ts",
-    "test:all": "npm run typecheck && npm run test && npm run build && npm run test:e2e",
+    "test:all": "npm run typecheck && npm run test && npm run build && npm run check:pack && npm run test:e2e",
+    "check:pack": "test -f dist/index.d.ts && test -f dist/vanilla.d.ts && test -f dist/react-virtual-timeline-grid.css && npm pack --dry-run --json > /tmp/react-virtual-timeline-grid-pack.json",
     "typecheck": "tsc --noEmit",
-    "build": "tsc -p tsconfig.build.json && vite build",
+    "build": "vite build && tsc -p tsconfig.build.json",
     "preview": "vite preview --host 0.0.0.0"
   },
   "peerDependencies": {

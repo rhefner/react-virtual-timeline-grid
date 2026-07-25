@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 export type TimelineZoomModifierKey = "ctrl" | "meta" | "alt" | "shift" | "ctrlOrMeta" | "none";
 export type TimelineZoomModifierPredicate = (event: WheelEvent) => boolean;
@@ -66,11 +66,18 @@ export interface VirtualTimelineProps<Row extends TimelineRow = TimelineRow, Eve
   rowHeaderResizable?: boolean;
   rowHeaderMinWidth?: number;
   rowHeaderMaxWidth?: number;
+  rowHeaderResizeStep?: number;
   rowColumns?: TimelineRowColumn<Row>[];
   onRowHeaderWidthChange?: (width: number) => void;
   overscanRows?: number;
   zoomWheelModifier?: TimelineZoomModifierKey | TimelineZoomModifierPredicate;
+  locale?: string;
+  timeZone?: string;
   theme?: Partial<TimelineThemeTokens>;
+  height?: CSSProperties["height"];
+  style?: CSSProperties;
+  ariaLabel?: string;
+  emptyContent?: ReactNode;
   className?: string;
   renderRowHeader?: (row: Row) => ReactNode;
   renderEvent?: (event: Event) => ReactNode;

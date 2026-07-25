@@ -11,6 +11,8 @@ export interface VanillaTimelineOptions<Row extends TimelineRow = TimelineRow, E
   rowHeight?: number;
   headerHeight?: number;
   rowHeaderWidth?: number;
+  locale?: string;
+  timeZone?: string;
   renderRowHeader?: (row: Row) => string | HTMLElement;
   renderEvent?: (event: Event) => string | HTMLElement;
 }
@@ -64,7 +66,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     rowPane.innerHTML = `<div style="height:${totalHeight}px;position:relative"></div>`;
     const rowInner = rowPane.firstElementChild as HTMLElement;
     canvas.innerHTML = "";
-    for (const tick of makeTicks(range.startMs, range.endMs, pxPerMs)) {
+    for (const tick of makeTicks(range.startMs, range.endMs, pxPerMs, opts.locale, opts.timeZone)) {
       const tickEl = document.createElement("div");
       tickEl.className = `vtg__header-tick ${tick.major ? "vtg__header-tick--major" : ""}`;
       tickEl.style.left = `${INITIAL_SCROLL_LEFT + (tick.timeMs - opts.initialStartMs) * pxPerMs}px`;
