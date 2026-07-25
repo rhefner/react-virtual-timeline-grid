@@ -155,6 +155,7 @@ Current harness covers:
 - hide and resize left columns
 - keyboard-accessible row header resize
 - keyboard pan and zoom
+- `onViewportChange` demo/readout updates
 - mobile/touch pinch zoom
 - package declaration/CSS publishability
 - large-demo render budget and virtualization bounds

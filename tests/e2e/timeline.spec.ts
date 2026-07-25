@@ -1,4 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+const readViewport = (page: Page) => page.evaluate(() => {
+  const scroll = document.querySelector(".vtg__body-scroll") as HTMLDivElement;
+  const event = document.querySelector(".vtg__event") as HTMLDivElement | null;
+  return { scrollTop: scroll.scrollTop, scrollLeft: scroll.scrollLeft, eventWidth: event?.getBoundingClientRect().width ?? 0 };
+});
 
 test("renders rows/events and custom left columns", async ({ page }) => {
   await page.goto("/");
@@ -6,6 +12,7 @@ test("renders rows/events and custom left columns", async ({ page }) => {
   await expect(page.getByText("Zoom wheel modifier")).toBeVisible();
   await expect(page.locator(".vtg__column-header", { hasText: "System" })).toBeVisible();
   await expect(page.locator(".vtg__event").first()).toBeVisible();
+  await expect(page.getByTestId("viewport-readout")).toContainText("visible");
   await expect(page.locator(".vtg__event")).toHaveCount(await page.locator(".vtg__event").count());
 });
 
@@ -17,32 +24,26 @@ test("wheel behavior: normal vertical, shift horizontal, configured modifier zoo
   expect(box).not.toBeNull();
   await page.mouse.move(box!.x + 500, box!.y + 250);
 
-  const read = () => page.evaluate(() => {
-    const scroll = document.querySelector(".vtg__body-scroll") as HTMLDivElement;
-    const event = document.querySelector(".vtg__event") as HTMLDivElement;
-    return { scrollTop: scroll.scrollTop, scrollLeft: scroll.scrollLeft, eventWidth: event.getBoundingClientRect().width };
-  });
-
-  const before = await read();
+  const before = await readViewport(page);
   await page.mouse.wheel(0, 500);
-  await page.waitForTimeout(100);
-  const vertical = await read();
+  await expect.poll(async () => (await readViewport(page)).scrollTop).toBeGreaterThan(before.scrollTop);
+  const vertical = await readViewport(page);
   expect(vertical.scrollTop).toBeGreaterThan(before.scrollTop);
   expect(vertical.scrollLeft).toBe(before.scrollLeft);
 
   await page.keyboard.down("Shift");
   await page.mouse.wheel(0, 500);
   await page.keyboard.up("Shift");
-  await page.waitForTimeout(100);
-  const horizontal = await read();
+  await expect.poll(async () => (await readViewport(page)).scrollLeft).toBeGreaterThan(vertical.scrollLeft);
+  const horizontal = await readViewport(page);
   expect(horizontal.scrollLeft).toBeGreaterThan(vertical.scrollLeft);
   expect(horizontal.eventWidth).toBe(vertical.eventWidth);
 
   await page.keyboard.down("Control");
   await page.mouse.wheel(0, -500);
   await page.keyboard.up("Control");
-  await page.waitForTimeout(200);
-  const zoomed = await read();
+  await expect.poll(async () => (await readViewport(page)).eventWidth).toBeGreaterThan(horizontal.eventWidth);
+  const zoomed = await readViewport(page);
   expect(zoomed.eventWidth).toBeGreaterThan(horizontal.eventWidth);
 });
 
@@ -90,7 +91,7 @@ test("left column resize works with touch pointer events", async ({ page, isMobi
     window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, cancelable: true, pointerId: 5, pointerType: "touch", clientX: rect.left + rect.width / 2 + 90, clientY: rect.top + 80 }));
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId: 5, pointerType: "touch", clientX: rect.left + rect.width / 2 + 90, clientY: rect.top + 80 }));
   });
-  await page.waitForTimeout(100);
+  await expect.poll(async () => (await page.locator(".vtg__corner").boundingBox())!.width).toBeGreaterThan(before!.width + 50);
   const after = await page.locator(".vtg__corner").boundingBox();
   expect(after!.width).toBeGreaterThan(before!.width + 50);
 
@@ -102,7 +103,7 @@ test("left column resize works with touch pointer events", async ({ page, isMobi
     window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, cancelable: true, pointerId: 6, pointerType: "touch", clientX: startX - 140, clientY: rect.top + 80 }));
     window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId: 6, pointerType: "touch", clientX: startX - 140, clientY: rect.top + 80 }));
   });
-  await page.waitForTimeout(100);
+  await expect.poll(async () => (await page.locator(".vtg__corner").boundingBox())!.width).toBeLessThan(after!.width - 80);
   const shrunk = await page.locator(".vtg__corner").boundingBox();
   expect(shrunk!.width).toBeLessThan(after!.width - 80);
 });
@@ -143,7 +144,7 @@ test("timeline viewport supports keyboard pan and zoom", async ({ page, isMobile
   expect(panned.scrollTop).toBeGreaterThan(before.scrollTop);
   expect(panned.scrollLeft).toBeGreaterThan(before.scrollLeft);
   await page.keyboard.press("+");
-  await page.waitForTimeout(100);
+  await expect.poll(async () => (await read()).eventWidth).toBeGreaterThan(panned.eventWidth);
   const zoomed = await read();
   expect(zoomed.eventWidth).toBeGreaterThan(panned.eventWidth);
 });
@@ -156,15 +157,20 @@ test("headers stay visually synced with body scroll", async ({ page }) => {
     scroll.scrollLeft += 700;
     scroll.dispatchEvent(new Event("scroll", { bubbles: true }));
   });
-  await page.waitForTimeout(50);
-  const values = await page.evaluate(() => {
+  await expect.poll(async () => page.evaluate(() => {
+    const scroll = document.querySelector(".vtg__body-scroll") as HTMLDivElement;
+    const rowMatrix = new DOMMatrixReadOnly(getComputedStyle((document.querySelector(".vtg__row-header-layer") as HTMLElement)).transform);
+    const timeMatrix = new DOMMatrixReadOnly(getComputedStyle((document.querySelector(".vtg__time-header > div") as HTMLElement)).transform);
+    return Math.round(rowMatrix.m42) === -scroll.scrollTop && Math.round(timeMatrix.m41) === -scroll.scrollLeft;
+  })).toBe(true);
+  const synced = await page.evaluate(() => {
     const scroll = document.querySelector(".vtg__body-scroll") as HTMLDivElement;
     const rowMatrix = new DOMMatrixReadOnly(getComputedStyle((document.querySelector(".vtg__row-header-layer") as HTMLElement)).transform);
     const timeMatrix = new DOMMatrixReadOnly(getComputedStyle((document.querySelector(".vtg__time-header > div") as HTMLElement)).transform);
     return { scrollTop: scroll.scrollTop, scrollLeft: scroll.scrollLeft, rowHeaderY: rowMatrix.m42, timeHeaderX: timeMatrix.m41 };
   });
-  expect(Math.round(values.rowHeaderY)).toBe(-values.scrollTop);
-  expect(Math.round(values.timeHeaderX)).toBe(-values.scrollLeft);
+  expect(Math.round(synced.rowHeaderY)).toBe(-synced.scrollTop);
+  expect(Math.round(synced.timeHeaderX)).toBe(-synced.scrollLeft);
 });
 
 test("touch pinch zoom increases event width", async ({ page, isMobile }) => {
@@ -186,7 +192,7 @@ test("touch pinch zoom increases event width", async ({ page, isMobile }) => {
     dispatch("pointerup", 1, 120, 220);
     dispatch("pointerup", 2, 320, 220);
   });
-  await page.waitForTimeout(200);
+  await expect.poll(async () => (await page.locator(".vtg__event").first().boundingBox())?.width ?? 0).toBeGreaterThan(before!.width);
   const after = await page.locator(".vtg__event").first().boundingBox();
   expect(after!.width).toBeGreaterThan(before!.width);
 });

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { VirtualTimeline, type TimelineEvent, type TimelineRow, type TimelineZoomModifierKey } from "../src";
+import { VirtualTimeline, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey } from "../src";
 import "../src/VirtualTimeline.css";
 import "./style.css";
 
@@ -27,6 +27,8 @@ const events: TimelineEvent[] = Array.from({ length: 80_000 }, (_, index) => {
 function App() {
   const [zoomModifier, setZoomModifier] = useState<TimelineZoomModifierKey>("ctrlOrMeta");
   const [showColumns, setShowColumns] = useState(true);
+  const [viewport, setViewport] = useState<TimelineViewport | null>(null);
+  const fmt = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
   return (
     <main>
       <header>
@@ -47,6 +49,12 @@ function App() {
           <input checked={showColumns} onChange={(event) => setShowColumns(event.target.checked)} type="checkbox" />
           show left columns
         </label>
+        <output aria-live="polite" className="demo-viewport" data-testid="viewport-readout">
+          {viewport
+            ? `visible ${fmt.format(viewport.startMs)}–${fmt.format(viewport.endMs)} · zoom ${viewport.pxPerMs.toExponential(2)} · row ${Math.floor(viewport.scrollTop / 42)}`
+            : "visible window pending"}
+        </output>
+        <p className="demo-hints">Keyboard: focus the grid, arrows pan, PageUp/PageDown page rows, +/- zoom. Drag or focus the left divider to resize columns.</p>
       </header>
       <VirtualTimeline
         rows={rows}
@@ -56,6 +64,7 @@ function App() {
         rowHeight={42}
         rowHeaderHidden={!showColumns}
         zoomWheelModifier={zoomModifier}
+        onViewportChange={setViewport}
         rowColumns={[
           { id: "system", header: "System", width: 180, renderCell: (row) => row.label },
           { id: "kind", header: "Kind", width: 92, renderCell: (row) => <span className={`badge kind-${row.kind}`}>{row.kind}</span> },
