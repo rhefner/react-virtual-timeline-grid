@@ -67,6 +67,42 @@ test("left columns can be hidden and row header can be resized", async ({ page }
   expect(after!.width).toBeGreaterThan(before!.width + 40);
 });
 
+test("left column resize works with touch pointer events", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "touch resize test runs in mobile/touch project");
+  await page.goto("/");
+  const before = await page.locator(".vtg__corner").boundingBox();
+  await page.evaluate(() => {
+    const resizer = document.querySelector(".vtg__row-resizer") as HTMLElement;
+    const rect = resizer.getBoundingClientRect();
+    const dispatch = (type: string, x: number) => resizer.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 5, pointerType: "touch", clientX: x, clientY: rect.top + 80 }));
+    dispatch("pointerdown", rect.left + rect.width / 2);
+    window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, cancelable: true, pointerId: 5, pointerType: "touch", clientX: rect.left + rect.width / 2 + 90, clientY: rect.top + 80 }));
+    window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId: 5, pointerType: "touch", clientX: rect.left + rect.width / 2 + 90, clientY: rect.top + 80 }));
+  });
+  await page.waitForTimeout(100);
+  const after = await page.locator(".vtg__corner").boundingBox();
+  expect(after!.width).toBeGreaterThan(before!.width + 50);
+});
+
+test("headers stay visually synced with body scroll", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    const scroll = document.querySelector(".vtg__body-scroll") as HTMLDivElement;
+    scroll.scrollTop = 900;
+    scroll.scrollLeft += 700;
+    scroll.dispatchEvent(new Event("scroll", { bubbles: true }));
+  });
+  await page.waitForTimeout(50);
+  const values = await page.evaluate(() => {
+    const scroll = document.querySelector(".vtg__body-scroll") as HTMLDivElement;
+    const rowMatrix = new DOMMatrixReadOnly(getComputedStyle((document.querySelector(".vtg__row-header-pane > div") as HTMLElement)).transform);
+    const timeMatrix = new DOMMatrixReadOnly(getComputedStyle((document.querySelector(".vtg__time-header > div") as HTMLElement)).transform);
+    return { scrollTop: scroll.scrollTop, scrollLeft: scroll.scrollLeft, rowHeaderY: rowMatrix.m42, timeHeaderX: timeMatrix.m41 };
+  });
+  expect(Math.round(values.rowHeaderY)).toBe(-values.scrollTop);
+  expect(Math.round(values.timeHeaderX)).toBe(-values.scrollLeft);
+});
+
 test("touch pinch zoom increases event width", async ({ page, isMobile }) => {
   test.skip(!isMobile, "pinch test runs in mobile/touch project");
   await page.goto("/");

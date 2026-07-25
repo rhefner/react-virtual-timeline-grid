@@ -39,6 +39,19 @@ export interface TimelineRowColumn<Row extends TimelineRow = TimelineRow> {
   renderCell?: (row: Row) => ReactNode;
 }
 
+export interface TimelineThemeTokens {
+  bg: string;
+  panel: string;
+  line: string;
+  lineStrong: string;
+  text: string;
+  muted: string;
+  event: string;
+  eventText: string;
+  radius: string;
+  font: string;
+}
+
 export interface VirtualTimelineProps<Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent> {
   rows: Row[];
   events: Event[];
@@ -57,6 +70,7 @@ export interface VirtualTimelineProps<Row extends TimelineRow = TimelineRow, Eve
   onRowHeaderWidthChange?: (width: number) => void;
   overscanRows?: number;
   zoomWheelModifier?: TimelineZoomModifierKey | TimelineZoomModifierPredicate;
+  theme?: Partial<TimelineThemeTokens>;
   className?: string;
   renderRowHeader?: (row: Row) => ReactNode;
   renderEvent?: (event: Event) => ReactNode;

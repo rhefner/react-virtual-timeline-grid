@@ -63,6 +63,43 @@ handle.update({ events: nextEvents });
 handle.destroy();
 ```
 
+## Architecture
+
+This is **not** a web-component-first implementation wrapped by React. The current shape is:
+
+1. `src/core.ts` — pure TypeScript, framework-agnostic math/state helpers.
+2. `VirtualTimeline` — React adapter consuming the core.
+3. `react-virtual-timeline-grid/vanilla` — static JS imperative adapter consuming the same core.
+
+A custom-element/web-component adapter can be added as another thin adapter, but React should not be forced through a web component because that would make Chakra/Radix/Material render props and composition harder.
+
+## Theming and framework UI kits
+
+The base component exposes stable CSS variables and a `theme` prop. Frameworks should style the shell/tokens and use render props for actual cells/events:
+
+```tsx
+<VirtualTimeline
+  theme={{
+    bg: "var(--chakra-colors-gray-950)",
+    panel: "var(--chakra-colors-gray-900)",
+    line: "var(--chakra-colors-whiteAlpha-300)",
+    text: "var(--chakra-colors-gray-100)",
+    muted: "var(--chakra-colors-gray-400)",
+    radius: "var(--chakra-radii-xl)",
+    font: "var(--chakra-fonts-body)",
+  }}
+  renderEvent={(event) => <Badge colorPalette="cyan">{event.title}</Badge>}
+/>
+```
+
+Recommended framework integration model:
+
+- **Chakra UI / React**: first-class example package using `theme`, `rowColumns`, `renderEvent`, and Chakra tokens/components.
+- **Radix**: use Radix primitives in render props for popovers, context menus, tooltips, and dialogs.
+- **Tailwind**: apply a wrapper class and map design tokens through CSS variables, no Tailwind runtime dependency.
+- **Material UI**: use MUI theme tokens/components through render props; do not make MUI a peer dependency of core.
+- **Solid/Vite/static JS**: consume `core.ts` or the vanilla adapter; Solid gets a thin adapter later.
+
 ## Design notes
 
 The time axis is not rendered as thousands of DOM columns. Item positions are calculated as:
