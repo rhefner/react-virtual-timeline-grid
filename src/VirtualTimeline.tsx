@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./VirtualTimeline.css";
-import { clamp, intersects, makeTicks } from "./timeMath";
-import type { TimelineEvent, TimelineRow, TimelineViewport, TimelineZoomModifierKey, TimelineZoomModifierPredicate, VirtualTimelineProps } from "./types";
+import { clamp, getEventLayout, getVisibleEvents, getVisibleRows, getZoomedViewport, viewportTimeRange } from "./core";
+import { makeTicks } from "./timeMath";
+import type { TimelineEvent, TimelineRow, TimelineRowColumn, TimelineViewport, TimelineZoomModifierKey, TimelineZoomModifierPredicate, VirtualTimelineProps } from "./types";
 
 const HORIZONTAL_SPACE = 2_000_000;
 const INITIAL_SCROLL_LEFT = HORIZONTAL_SPACE / 2;
@@ -35,6 +36,10 @@ function useElementSize<T extends HTMLElement>() {
   return [ref, size] as const;
 }
 
+function defaultColumns<Row extends TimelineRow>(renderRowHeader?: (row: Row) => React.ReactNode): TimelineRowColumn<Row>[] {
+  return [{ id: "label", header: "Resources", width: 220, minWidth: 96, resizable: true, renderCell: (row) => renderRowHeader ? renderRowHeader(row) : row.label }];
+}
+
 export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent>({
   rows,
   events,
@@ -45,6 +50,12 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   rowHeight = 42,
   headerHeight = 44,
   rowHeaderWidth = 220,
+  rowHeaderHidden = false,
+  rowHeaderResizable = true,
+  rowHeaderMinWidth = 96,
+  rowHeaderMaxWidth = 640,
+  rowColumns,
+  onRowHeaderWidthChange,
   overscanRows = 8,
   zoomWheelModifier = "ctrlOrMeta",
   className,
@@ -58,7 +69,16 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   const [scrollTop, setScrollTop] = useState(0);
   const [scrollLeft, setScrollLeft] = useState(INITIAL_SCROLL_LEFT);
   const [pxPerMs, setPxPerMs] = useState(initialPxPerMs);
+  const [measuredRowHeaderWidth, setMeasuredRowHeaderWidth] = useState(rowHeaderWidth);
   const rafRef = useRef<number | null>(null);
+  const resizeRef = useRef<{ startX: number; startWidth: number } | null>(null);
+  const touchRef = useRef<{ pointers: Map<number, { x: number; y: number }>; startDistance: number; startPxPerMs: number; anchorX: number }>(
+    { pointers: new Map(), startDistance: 0, startPxPerMs: initialPxPerMs, anchorX: 0 },
+  );
+
+  const columns = useMemo(() => (rowColumns?.length ? rowColumns : defaultColumns(renderRowHeader)).filter((column) => !column.hidden), [renderRowHeader, rowColumns]);
+  const columnsNaturalWidth = columns.reduce((sum, column) => sum + (column.width ?? measuredRowHeaderWidth), 0);
+  const effectiveRowHeaderWidth = rowHeaderHidden ? 0 : Math.max(measuredRowHeaderWidth, columnsNaturalWidth);
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -66,15 +86,12 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     node.scrollLeft = INITIAL_SCROLL_LEFT;
   }, [scrollRef]);
 
-  const visibleStartMs = initialStartMs + (scrollLeft - INITIAL_SCROLL_LEFT) / pxPerMs;
-  const visibleEndMs = visibleStartMs + Math.max(1, size.width) / pxPerMs;
+  const { startMs: visibleStartMs, endMs: visibleEndMs } = viewportTimeRange({ initialStartMs, scrollLeft, scrollTop, width: size.width, height: size.height, pxPerMs, originScrollLeft: INITIAL_SCROLL_LEFT });
   const totalHeight = Math.max(rows.length * rowHeight, size.height + 1);
   const rowIndexById = useMemo(() => new Map(rows.map((row, index) => [row.id, index])), [rows]);
-  const firstRow = clamp(Math.floor(scrollTop / rowHeight) - overscanRows, 0, Math.max(0, rows.length - 1));
-  const lastRow = clamp(Math.ceil((scrollTop + Math.max(size.height, 1)) / rowHeight) + overscanRows, 0, Math.max(0, rows.length - 1));
-  const visibleRows = rows.slice(firstRow, lastRow + 1);
+  const { firstRow, rows: visibleRows } = getVisibleRows(rows, scrollTop, size.height, rowHeight, overscanRows);
   const visibleRowIds = useMemo(() => new Set(visibleRows.map((row) => row.id)), [visibleRows]);
-  const visibleEvents = useMemo(() => events.filter((event) => visibleRowIds.has(event.rowId) && intersects(event.startMs, event.endMs, visibleStartMs, visibleEndMs)), [events, visibleRowIds, visibleStartMs, visibleEndMs]);
+  const visibleEvents = useMemo(() => getVisibleEvents(events, visibleRowIds, rowIndexById, visibleStartMs, visibleEndMs).events, [events, rowIndexById, visibleEndMs, visibleRowIds, visibleStartMs]);
   const ticks = useMemo(() => makeTicks(visibleStartMs, visibleEndMs, pxPerMs), [visibleStartMs, visibleEndMs, pxPerMs]);
   const emitViewport = useCallback((viewport: TimelineViewport) => onViewportChange?.(viewport), [onViewportChange]);
 
@@ -103,20 +120,19 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     });
   }, [syncScroll]);
 
-  const zoomAt = useCallback((anchorX: number, factor: number) => {
+  const zoomToPxAt = useCallback((anchorX: number, nextPx: number) => {
     const node = scrollRef.current;
     if (!node) return;
-    const oldPx = pxPerMs;
-    const nextPx = clamp(oldPx * factor, minPxPerMs, maxPxPerMs);
-    if (nextPx === oldPx) return;
-    const anchorTime = initialStartMs + (node.scrollLeft - INITIAL_SCROLL_LEFT + anchorX) / oldPx;
-    const nextScrollLeft = INITIAL_SCROLL_LEFT + (anchorTime - initialStartMs) * nextPx - anchorX;
-    setPxPerMs(nextPx);
+    const next = getZoomedViewport({ initialStartMs, scrollLeft: node.scrollLeft, originScrollLeft: INITIAL_SCROLL_LEFT, anchorX, oldPxPerMs: pxPerMs, nextPxPerMs: nextPx, minPxPerMs, maxPxPerMs });
+    if (next.pxPerMs === pxPerMs) return;
+    setPxPerMs(next.pxPerMs);
     requestAnimationFrame(() => {
-      node.scrollLeft = nextScrollLeft;
+      node.scrollLeft = next.scrollLeft;
       syncScroll();
     });
   }, [initialStartMs, maxPxPerMs, minPxPerMs, pxPerMs, scrollRef, syncScroll]);
+
+  const zoomAt = useCallback((anchorX: number, factor: number) => zoomToPxAt(anchorX, pxPerMs * factor), [pxPerMs, zoomToPxAt]);
 
   useEffect(() => {
     const node = scrollRef.current;
@@ -131,18 +147,91 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     return () => node.removeEventListener("wheel", onWheel);
   }, [scrollRef, zoomAt, zoomWheelModifier]);
 
+  const startResize = useCallback((event: React.PointerEvent) => {
+    event.preventDefault();
+    resizeRef.current = { startX: event.clientX, startWidth: effectiveRowHeaderWidth };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }, [effectiveRowHeaderWidth]);
+
+  const moveResize = useCallback((event: React.PointerEvent) => {
+    if (!resizeRef.current) return;
+    const next = clamp(resizeRef.current.startWidth + event.clientX - resizeRef.current.startX, rowHeaderMinWidth, rowHeaderMaxWidth);
+    setMeasuredRowHeaderWidth(next);
+    onRowHeaderWidthChange?.(next);
+  }, [onRowHeaderWidthChange, rowHeaderMaxWidth, rowHeaderMinWidth]);
+
+  const stopResize = useCallback((event: React.PointerEvent) => {
+    resizeRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  }, []);
+
+  const onTouchPointerDown = useCallback((event: PointerEvent) => {
+    if (event.pointerType !== "touch") return;
+    touchRef.current.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    try {
+      if (scrollRef.current && !scrollRef.current.hasPointerCapture(event.pointerId)) scrollRef.current.setPointerCapture(event.pointerId);
+    } catch {
+      // Synthetic tests and some embedded webviews can dispatch touch-like pointer events
+      // that are not active capture targets. Pinch tracking still works without capture.
+    }
+    if (touchRef.current.pointers.size === 2) {
+      const points = [...touchRef.current.pointers.values()];
+      const rect = scrollRef.current!.getBoundingClientRect();
+      touchRef.current.startDistance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+      touchRef.current.startPxPerMs = pxPerMs;
+      touchRef.current.anchorX = (points[0].x + points[1].x) / 2 - rect.left;
+    }
+  }, [pxPerMs, scrollRef]);
+
+  const onTouchPointerMove = useCallback((event: PointerEvent) => {
+    if (event.pointerType !== "touch" || !touchRef.current.pointers.has(event.pointerId)) return;
+    touchRef.current.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (touchRef.current.pointers.size !== 2 || touchRef.current.startDistance <= 0) return;
+    event.preventDefault();
+    const points = [...touchRef.current.pointers.values()];
+    const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+    zoomToPxAt(touchRef.current.anchorX, touchRef.current.startPxPerMs * (distance / touchRef.current.startDistance));
+  }, [zoomToPxAt]);
+
+  const onTouchPointerEnd = useCallback((event: PointerEvent) => {
+    if (event.pointerType !== "touch") return;
+    touchRef.current.pointers.delete(event.pointerId);
+    if (touchRef.current.pointers.size < 2) touchRef.current.startDistance = 0;
+    try {
+      if (scrollRef.current?.hasPointerCapture(event.pointerId)) scrollRef.current.releasePointerCapture(event.pointerId);
+    } catch {
+      // See setPointerCapture note above.
+    }
+  }, [scrollRef]);
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+    node.addEventListener("pointerdown", onTouchPointerDown);
+    node.addEventListener("pointermove", onTouchPointerMove);
+    node.addEventListener("pointerup", onTouchPointerEnd);
+    node.addEventListener("pointercancel", onTouchPointerEnd);
+    return () => {
+      node.removeEventListener("pointerdown", onTouchPointerDown);
+      node.removeEventListener("pointermove", onTouchPointerMove);
+      node.removeEventListener("pointerup", onTouchPointerEnd);
+      node.removeEventListener("pointercancel", onTouchPointerEnd);
+    };
+  }, [onTouchPointerDown, onTouchPointerEnd, onTouchPointerMove, scrollRef]);
+
   return (
-    <div className={["vtg", className].filter(Boolean).join(" ")} style={{ "--vtg-row-header-width": `${rowHeaderWidth}px`, "--vtg-header-height": `${headerHeight}px` } as React.CSSProperties}>
-      <div className="vtg__corner">Resources</div>
+    <div className={["vtg", rowHeaderHidden && "vtg--row-header-hidden", className].filter(Boolean).join(" ")} style={{ "--vtg-row-header-width": `${effectiveRowHeaderWidth}px`, "--vtg-header-height": `${headerHeight}px` } as React.CSSProperties}>
+      <div className="vtg__corner" aria-hidden={rowHeaderHidden}>{rowHeaderHidden ? null : columns.map((column) => <div className="vtg__column-header" key={column.id} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.header ?? column.id}</div>)}</div>
       <div className="vtg__time-header" ref={timeHeaderRef}>
         <div style={{ width: HORIZONTAL_SPACE, height: headerHeight, position: "relative" }}>
           {ticks.map((tick) => <div className={["vtg__header-tick", tick.major && "vtg__header-tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: headerHeight }}>{tick.label}</div>)}
         </div>
       </div>
-      <div className="vtg__row-header-pane" ref={rowHeaderRef}>
+      <div className="vtg__row-header-pane" ref={rowHeaderRef} aria-hidden={rowHeaderHidden}>
         <div style={{ height: totalHeight, position: "relative" }}>
-          {visibleRows.map((row, i) => <div className={["vtg__row-header", row.className].filter(Boolean).join(" ")} key={row.id} style={{ top: (firstRow + i) * rowHeight, height: rowHeight }}>{renderRowHeader ? renderRowHeader(row) : row.label}</div>)}
+          {visibleRows.map((row, i) => <div className={["vtg__row-header", row.className].filter(Boolean).join(" ")} key={row.id} style={{ top: (firstRow + i) * rowHeight, height: rowHeight }}>{columns.map((column) => <div className="vtg__row-cell" key={column.id} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.renderCell ? column.renderCell(row) : row.label}</div>)}</div>)}
         </div>
+        {!rowHeaderHidden && rowHeaderResizable ? <div aria-label="Resize row header" className="vtg__row-resizer" role="separator" onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={stopResize} onPointerCancel={stopResize} /> : null}
       </div>
       <div className="vtg__body-scroll" onScroll={onScroll} ref={scrollRef}>
         <div className="vtg__spacer" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
@@ -153,9 +242,8 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
             {visibleEvents.map((event) => {
               const rowIndex = rowIndexById.get(event.rowId);
               if (rowIndex == null) return null;
-              const left = INITIAL_SCROLL_LEFT + (event.startMs - initialStartMs) * pxPerMs;
-              const width = Math.max(3, (event.endMs - event.startMs) * pxPerMs);
-              return <div className={["vtg__event", event.className].filter(Boolean).join(" ")} key={event.id} style={{ left, top: rowIndex * rowHeight + 6, width, height: Math.max(18, rowHeight - 12), "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
+              const layout = getEventLayout(event, rowIndex, initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, rowHeight);
+              return <div className={["vtg__event", event.className].filter(Boolean).join(" ")} key={event.id} style={{ ...layout, "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
             })}
           </div>
         </div>

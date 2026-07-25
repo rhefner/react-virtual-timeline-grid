@@ -6,19 +6,15 @@ export default defineConfig({
   plugins: [react()],
   build: {
     lib: {
-      entry: resolve(__dirname, "src/index.ts"),
-      name: "ReactVirtualTimelineGrid",
-      fileName: "react-virtual-timeline-grid",
+      entry: {
+        index: resolve(__dirname, "src/index.ts"),
+        vanilla: resolve(__dirname, "src/vanilla.ts"),
+      },
+      formats: ["es", "cjs"],
+      fileName: (format, entryName) => `${entryName}.${format === "es" ? "js" : "cjs"}`,
     },
     rollupOptions: {
       external: ["react", "react-dom", "react/jsx-runtime"],
-      output: {
-        globals: {
-          react: "React",
-          "react-dom": "ReactDOM",
-          "react/jsx-runtime": "jsxRuntime",
-        },
-      },
     },
   },
 });

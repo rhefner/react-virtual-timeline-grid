@@ -11,19 +11,28 @@
   "files": [
     "dist"
   ],
-  "main": "dist/react-virtual-timeline-grid.umd.cjs",
-  "module": "dist/react-virtual-timeline-grid.js",
+  "main": "dist/index.cjs",
+  "module": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/react-virtual-timeline-grid.js",
-      "require": "./dist/react-virtual-timeline-grid.umd.cjs"
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./vanilla": {
+      "types": "./dist/vanilla.d.ts",
+      "import": "./dist/vanilla.js",
+      "require": "./dist/vanilla.cjs"
     },
     "./styles.css": "./dist/react-virtual-timeline-grid.css"
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:perf": "playwright test tests/e2e/performance.spec.ts",
+    "test:all": "npm run typecheck && npm run test && npm run build && npm run test:e2e",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json && vite build",
     "preview": "vite preview --host 0.0.0.0"
@@ -33,13 +42,16 @@
     "react-dom": ">=18.3.0 || >=19.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.0",
     "@types/node": "^26.1.1",
     "@types/react": "^19.2.3",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
+    "jsdom": "^29.1.1",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "typescript": "^5.9.3",
-    "vite": "^8.0.3"
+    "vite": "^8.0.3",
+    "vitest": "^4.1.10"
   }
 }
