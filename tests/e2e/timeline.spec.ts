@@ -107,6 +107,47 @@ test("left column resize works with touch pointer events", async ({ page, isMobi
   expect(shrunk!.width).toBeLessThan(after!.width - 80);
 });
 
+test("row header resizer is keyboard accessible", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard resize is covered in desktop browser project");
+  await page.goto("/");
+  const resizer = page.getByRole("separator", { name: "Resize row header" });
+  await expect(resizer).toHaveAttribute("aria-orientation", "vertical");
+  const before = await page.locator(".vtg__corner").boundingBox();
+  await resizer.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  const grown = await page.locator(".vtg__corner").boundingBox();
+  expect(grown!.width).toBeGreaterThan(before!.width + 20);
+  await page.keyboard.press("Home");
+  const min = await page.locator(".vtg__corner").boundingBox();
+  expect(min!.width).toBeLessThan(grown!.width - 100);
+  await page.keyboard.press("End");
+  const max = await page.locator(".vtg__corner").boundingBox();
+  expect(max!.width).toBeGreaterThan(min!.width + 300);
+});
+
+test("timeline viewport supports keyboard pan and zoom", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard viewport controls are covered in desktop browser project");
+  await page.goto("/");
+  const body = page.getByLabel("Timeline viewport");
+  await body.focus();
+  const read = () => page.evaluate(() => {
+    const scroll = document.querySelector(".vtg__body-scroll") as HTMLDivElement;
+    const event = document.querySelector(".vtg__event") as HTMLDivElement;
+    return { scrollTop: scroll.scrollTop, scrollLeft: scroll.scrollLeft, eventWidth: event.getBoundingClientRect().width };
+  });
+  const before = await read();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  const panned = await read();
+  expect(panned.scrollTop).toBeGreaterThan(before.scrollTop);
+  expect(panned.scrollLeft).toBeGreaterThan(before.scrollLeft);
+  await page.keyboard.press("+");
+  await page.waitForTimeout(100);
+  const zoomed = await read();
+  expect(zoomed.eventWidth).toBeGreaterThan(panned.eventWidth);
+});
+
 test("headers stay visually synced with body scroll", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => {
@@ -118,7 +159,7 @@ test("headers stay visually synced with body scroll", async ({ page }) => {
   await page.waitForTimeout(50);
   const values = await page.evaluate(() => {
     const scroll = document.querySelector(".vtg__body-scroll") as HTMLDivElement;
-    const rowMatrix = new DOMMatrixReadOnly(getComputedStyle((document.querySelector(".vtg__row-header-pane > div") as HTMLElement)).transform);
+    const rowMatrix = new DOMMatrixReadOnly(getComputedStyle((document.querySelector(".vtg__row-header-layer") as HTMLElement)).transform);
     const timeMatrix = new DOMMatrixReadOnly(getComputedStyle((document.querySelector(".vtg__time-header > div") as HTMLElement)).transform);
     return { scrollTop: scroll.scrollTop, scrollLeft: scroll.scrollLeft, rowHeaderY: rowMatrix.m42, timeHeaderX: timeMatrix.m41 };
   });

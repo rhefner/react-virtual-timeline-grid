@@ -36,7 +36,11 @@ import "react-virtual-timeline-grid/styles.css";
     events={deployments}
     initialStartMs={Date.now() - 12 * 60 * 60 * 1000}
     initialPxPerMs={0.00012}
+    height="70vh"
     rowHeight={42}
+    ariaLabel="Deployment timeline"
+    locale="en-US"
+    timeZone="UTC"
     zoomWheelModifier="ctrlOrMeta"
     rowColumns={[
       { id: "name", header: "System", width: 220, renderCell: (row) => <Text>{row.label}</Text> },
@@ -122,7 +126,11 @@ newScrollLeft = originScrollLeft + (anchorTime - initialStartMs) * newPxPerMs - 
 - Shift+wheel: native horizontal scroll unless `zoomWheelModifier="shift"`.
 - Configured modifier + wheel: anchored zoom.
 - Touch: native pan plus two-pointer pinch zoom.
-- Left columns: renderable, hideable, and resizable.
+- Left columns: renderable, hideable, and resizable by pointer/touch or keyboard (`ArrowLeft`/`ArrowRight`, `Home`, `End`).
+- Keyboard viewport controls: focus the timeline viewport, then use arrows/PageUp/PageDown to pan and `+`/`-` to zoom around center.
+- Shell sizing: use the `height` prop or normal `style`/`className` overrides instead of relying on the prototype default.
+- Empty state: customize with `emptyContent`.
+- Tick labels: deterministic `en-US`/`UTC` by default; override with `locale` and `timeZone` for app/user locale.
 
 ## Test harness
 
@@ -130,6 +138,7 @@ newScrollLeft = originScrollLeft + (anchorTime - initialStartMs) * newPxPerMs - 
 npm run typecheck      # TypeScript API checks
 npm run test           # Vitest unit tests for framework-agnostic core
 npm run build          # React + vanilla ESM/CJS bundles
+npm run check:pack     # assert package CSS and declaration files are publishable
 npm run test:e2e       # Playwright desktop/mobile interaction tests
 npm run test:perf      # Playwright performance smoke
 npm run test:all       # complete local gate
@@ -138,12 +147,16 @@ npm run test:all       # complete local gate
 Current harness covers:
 
 - core viewport/time math
+- deterministic tick label formatting
 - visible row and event filtering
 - anchored zoom invariants
 - rendering custom left columns
 - wheel/shift-wheel/zoom behavior
 - hide and resize left columns
+- keyboard-accessible row header resize
+- keyboard pan and zoom
 - mobile/touch pinch zoom
+- package declaration/CSS publishability
 - large-demo render budget and virtualization bounds
 
 ## Local development
