@@ -1,0 +1,45 @@
+{
+  "name": "react-virtual-timeline-grid",
+  "version": "0.0.1",
+  "description": "SSR-safe, high-performance React timeline/Gantt grid with virtual rows, virtual time, and anchored zoom.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rhefner/react-virtual-timeline-grid.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "main": "dist/react-virtual-timeline-grid.umd.cjs",
+  "module": "dist/react-virtual-timeline-grid.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/react-virtual-timeline-grid.js",
+      "require": "./dist/react-virtual-timeline-grid.umd.cjs"
+    },
+    "./styles.css": "./dist/react-virtual-timeline-grid.css"
+  },
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json && vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "peerDependencies": {
+    "react": ">=18.3.0 || >=19.0.0",
+    "react-dom": ">=18.3.0 || >=19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "@types/react": "^19.2.3",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.1",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.3"
+  }
+}
