@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+export type TimelineZoomModifierKey = "ctrl" | "meta" | "alt" | "shift" | "ctrlOrMeta" | "none";
+export type TimelineZoomModifierPredicate = (event: WheelEvent) => boolean;
+
 export interface TimelineRow {
   id: string;
   label: ReactNode;
@@ -36,6 +39,7 @@ export interface VirtualTimelineProps<Row extends TimelineRow = TimelineRow, Eve
   headerHeight?: number;
   rowHeaderWidth?: number;
   overscanRows?: number;
+  zoomWheelModifier?: TimelineZoomModifierKey | TimelineZoomModifierPredicate;
   className?: string;
   renderRowHeader?: (row: Row) => ReactNode;
   renderEvent?: (event: Event) => ReactNode;

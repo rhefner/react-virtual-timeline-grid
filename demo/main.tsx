@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { VirtualTimeline, type TimelineEvent, type TimelineRow } from "../src";
+import { VirtualTimeline, type TimelineEvent, type TimelineRow, type TimelineZoomModifierKey } from "../src";
 import "../src/VirtualTimeline.css";
 import "./style.css";
 
@@ -19,13 +19,25 @@ const events: TimelineEvent[] = Array.from({ length: 80_000 }, (_, index) => {
 });
 
 function App() {
+  const [zoomModifier, setZoomModifier] = useState<TimelineZoomModifierKey>("ctrlOrMeta");
   return (
     <main>
       <header>
         <h1>react-virtual-timeline-grid</h1>
-        <p>10k rows / 80k events. Scroll both directions. Hold Ctrl/Cmd and wheel to zoom around the pointer.</p>
+        <p>10k rows / 80k events. Wheel scrolls vertically. Shift+wheel scrolls horizontally. The selected modifier + wheel zooms around the pointer.</p>
+        <label className="demo-control">
+          Zoom wheel modifier
+          <select value={zoomModifier} onChange={(event) => setZoomModifier(event.target.value as TimelineZoomModifierKey)}>
+            <option value="ctrlOrMeta">Ctrl/Cmd</option>
+            <option value="ctrl">Ctrl</option>
+            <option value="meta">Cmd/Meta</option>
+            <option value="alt">Alt/Option</option>
+            <option value="shift">Shift</option>
+            <option value="none">No modifier</option>
+          </select>
+        </label>
       </header>
-      <VirtualTimeline rows={rows} events={events} initialStartMs={now - 12 * 60 * 60 * 1000} initialPxPerMs={0.00012} rowHeight={42} renderEvent={(event) => <span>{event.title}</span>} />
+      <VirtualTimeline rows={rows} events={events} initialStartMs={now - 12 * 60 * 60 * 1000} initialPxPerMs={0.00012} rowHeight={42} zoomWheelModifier={zoomModifier} renderEvent={(event) => <span>{event.title}</span>} />
     </main>
   );
 }

@@ -1,11 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./VirtualTimeline.css";
 import { clamp, intersects, makeTicks } from "./timeMath";
-import type { TimelineEvent, TimelineRow, TimelineViewport, VirtualTimelineProps } from "./types";
+import type { TimelineEvent, TimelineRow, TimelineViewport, TimelineZoomModifierKey, TimelineZoomModifierPredicate, VirtualTimelineProps } from "./types";
 
 const HORIZONTAL_SPACE = 2_000_000;
 const INITIAL_SCROLL_LEFT = HORIZONTAL_SPACE / 2;
 interface Size { width: number; height: number }
+
+function matchesZoomModifier(event: WheelEvent, modifier: TimelineZoomModifierKey | TimelineZoomModifierPredicate) {
+  if (typeof modifier === "function") return modifier(event);
+  switch (modifier) {
+    case "ctrl": return event.ctrlKey;
+    case "meta": return event.metaKey;
+    case "alt": return event.altKey;
+    case "shift": return event.shiftKey;
+    case "none": return true;
+    case "ctrlOrMeta":
+    default: return event.ctrlKey || event.metaKey;
+  }
+}
 
 function useElementSize<T extends HTMLElement>() {
   const ref = useRef<T | null>(null);
@@ -33,6 +46,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   headerHeight = 44,
   rowHeaderWidth = 220,
   overscanRows = 8,
+  zoomWheelModifier = "ctrlOrMeta",
   className,
   renderRowHeader,
   renderEvent,
@@ -104,12 +118,18 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     });
   }, [initialStartMs, maxPxPerMs, minPxPerMs, pxPerMs, scrollRef, syncScroll]);
 
-  const onWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
-    if (!(event.ctrlKey || event.metaKey)) return;
-    event.preventDefault();
-    const rect = event.currentTarget.getBoundingClientRect();
-    zoomAt(event.clientX - rect.left, Math.exp(-event.deltaY * 0.002));
-  }, [zoomAt]);
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!matchesZoomModifier(event, zoomWheelModifier)) return;
+      event.preventDefault();
+      const rect = node.getBoundingClientRect();
+      zoomAt(event.clientX - rect.left, Math.exp(-event.deltaY * 0.002));
+    };
+    node.addEventListener("wheel", onWheel, { passive: false });
+    return () => node.removeEventListener("wheel", onWheel);
+  }, [scrollRef, zoomAt, zoomWheelModifier]);
 
   return (
     <div className={["vtg", className].filter(Boolean).join(" ")} style={{ "--vtg-row-header-width": `${rowHeaderWidth}px`, "--vtg-header-height": `${headerHeight}px` } as React.CSSProperties}>
@@ -124,7 +144,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
           {visibleRows.map((row, i) => <div className={["vtg__row-header", row.className].filter(Boolean).join(" ")} key={row.id} style={{ top: (firstRow + i) * rowHeight, height: rowHeight }}>{renderRowHeader ? renderRowHeader(row) : row.label}</div>)}
         </div>
       </div>
-      <div className="vtg__body-scroll" onScroll={onScroll} onWheel={onWheel} ref={scrollRef}>
+      <div className="vtg__body-scroll" onScroll={onScroll} ref={scrollRef}>
         <div className="vtg__spacer" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
           <div className="vtg__canvas" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
             {rows.length === 0 ? <div className="vtg__empty">No rows</div> : null}
