@@ -46,13 +46,15 @@ test("wheel behavior: normal vertical, shift horizontal, configured modifier zoo
   expect(zoomed.eventWidth).toBeGreaterThan(horizontal.eventWidth);
 });
 
-test("left columns can be hidden and row header can be resized", async ({ page }) => {
+test("left columns can be hidden and row header can be resized", async ({ page, isMobile }) => {
   await page.goto("/");
   const grid = page.locator(".vtg");
   await expect(grid).not.toHaveClass(/vtg--row-header-hidden/);
   await page.getByLabel("show left columns").uncheck();
   await expect(grid).toHaveClass(/vtg--row-header-hidden/);
   await page.getByLabel("show left columns").check();
+
+  test.skip(isMobile, "mouse resize semantics are covered in desktop; touch resize has a dedicated mobile test");
 
   const before = await page.locator(".vtg__corner").boundingBox();
   const resizer = page.locator(".vtg__row-resizer");
@@ -65,6 +67,15 @@ test("left columns can be hidden and row header can be resized", async ({ page }
   await page.mouse.up();
   const after = await page.locator(".vtg__corner").boundingBox();
   expect(after!.width).toBeGreaterThan(before!.width + 40);
+
+  const shrinkBox = await resizer.boundingBox();
+  expect(shrinkBox).not.toBeNull();
+  await page.mouse.move(shrinkBox!.x + 3, shrinkBox!.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(shrinkBox!.x - 130, shrinkBox!.y + 40);
+  await page.mouse.up();
+  const shrunk = await page.locator(".vtg__corner").boundingBox();
+  expect(shrunk!.width).toBeLessThan(after!.width - 80);
 });
 
 test("left column resize works with touch pointer events", async ({ page, isMobile }) => {
@@ -82,6 +93,18 @@ test("left column resize works with touch pointer events", async ({ page, isMobi
   await page.waitForTimeout(100);
   const after = await page.locator(".vtg__corner").boundingBox();
   expect(after!.width).toBeGreaterThan(before!.width + 50);
+
+  await page.evaluate(() => {
+    const resizer = document.querySelector(".vtg__row-resizer") as HTMLElement;
+    const rect = resizer.getBoundingClientRect();
+    const startX = rect.left + rect.width / 2;
+    resizer.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 6, pointerType: "touch", clientX: startX, clientY: rect.top + 80 }));
+    window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, cancelable: true, pointerId: 6, pointerType: "touch", clientX: startX - 140, clientY: rect.top + 80 }));
+    window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, pointerId: 6, pointerType: "touch", clientX: startX - 140, clientY: rect.top + 80 }));
+  });
+  await page.waitForTimeout(100);
+  const shrunk = await page.locator(".vtg__corner").boundingBox();
+  expect(shrunk!.width).toBeLessThan(after!.width - 80);
 });
 
 test("headers stay visually synced with body scroll", async ({ page }) => {

@@ -90,6 +90,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   const [pxPerMs, setPxPerMs] = useState(initialPxPerMs);
   const [measuredRowHeaderWidth, setMeasuredRowHeaderWidth] = useState(rowHeaderWidth);
   const [isResizingRowHeader, setIsResizingRowHeader] = useState(false);
+  const [hasUserResizedRowHeader, setHasUserResizedRowHeader] = useState(false);
   const rafRef = useRef<number | null>(null);
   const resizeRef = useRef<{ startX: number; startWidth: number } | null>(null);
   const touchRef = useRef<{ pointers: Map<number, { x: number; y: number }>; startDistance: number; startPxPerMs: number; anchorTimeMs: number }>(
@@ -98,7 +99,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
 
   const columns = useMemo(() => (rowColumns?.length ? rowColumns : defaultColumns(renderRowHeader)).filter((column) => !column.hidden), [renderRowHeader, rowColumns]);
   const columnsNaturalWidth = columns.reduce((sum, column) => sum + (column.width ?? measuredRowHeaderWidth), 0);
-  const effectiveRowHeaderWidth = rowHeaderHidden ? 0 : Math.max(measuredRowHeaderWidth, columnsNaturalWidth);
+  const effectiveRowHeaderWidth = rowHeaderHidden ? 0 : hasUserResizedRowHeader ? measuredRowHeaderWidth : Math.max(measuredRowHeaderWidth, columnsNaturalWidth);
 
   const { startMs: visibleStartMs, endMs: visibleEndMs } = viewportTimeRange({ initialStartMs, scrollLeft, scrollTop, width: size.width, height: size.height, pxPerMs, originScrollLeft: INITIAL_SCROLL_LEFT });
   const totalHeight = Math.max(rows.length * rowHeight, size.height + 1);
@@ -178,6 +179,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     event.preventDefault();
     event.stopPropagation();
     resizeRef.current = { startX: event.clientX, startWidth: effectiveRowHeaderWidth };
+    setHasUserResizedRowHeader(true);
     setIsResizingRowHeader(true);
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
