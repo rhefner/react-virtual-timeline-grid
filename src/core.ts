@@ -36,6 +36,7 @@ export interface ZoomResult {
 }
 
 export function clamp(value: number, min: number, max: number) {
+  if (Number.isNaN(value) || max < min) return min;
   return Math.min(max, Math.max(min, value));
 }
 

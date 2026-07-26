@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getEventLayout, getVisibleEvents, getVisibleEventsForRows, getVisibleRows, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "../../src/core";
+import { clamp, getEventLayout, getVisibleEvents, getVisibleEventsForRows, getVisibleRows, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "../../src/core";
 
 const rows = Array.from({ length: 100 }, (_, index) => ({ id: `row-${index}` }));
 
@@ -18,6 +18,12 @@ describe("framework-agnostic timeline core", () => {
   it("keeps time range math stable for collapsed viewport dimensions", () => {
     expect(viewportTimeRange({ initialStartMs: 1_000, scrollLeft: 900, scrollTop: 0, width: 0, height: 0, pxPerMs: 0.5, originScrollLeft: 1_000 })).toEqual({ startMs: 800, endMs: 802 });
     expect(viewportTimeRange({ initialStartMs: 1_000, scrollLeft: 0, scrollTop: 0, width: 250, height: 0, pxPerMs: 0.25, originScrollLeft: 1_000 })).toEqual({ startMs: -3_000, endMs: -2_000 });
+  });
+
+  it("keeps clamp output finite for invalid values", () => {
+    expect(clamp(Number.NaN, 5, 10)).toBe(5);
+    expect(clamp(7, 10, 5)).toBe(10);
+    expect(clamp(Number.POSITIVE_INFINITY, 5, 10)).toBe(10);
   });
 
   it("keeps the anchor time stable while zooming", () => {
