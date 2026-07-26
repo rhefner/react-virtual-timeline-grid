@@ -347,8 +347,8 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   }, [onTouchPointerDown, onTouchPointerEnd, onTouchPointerMove, scrollRef]);
   return (
     <div aria-label={ariaLabel} className={["vtg", rowHeaderHidden && "vtg--row-header-hidden", className].filter(Boolean).join(" ")} role="region" style={{ ...style, ...(height != null ? { height } : {}), ...themeToStyle(theme), "--vtg-row-header-width": `${effectiveRowHeaderWidth}px`, "--vtg-header-height": `${headerHeight}px` } as React.CSSProperties}>
-      <div className="vtg__sr-only" id={instructionsId}>Use arrow keys to pan, Page Up and Page Down to scroll rows, and plus or minus to zoom around the center.</div>
-      <div className="vtg__corner" aria-hidden={rowHeaderHidden} aria-label="Row columns">{rowHeaderHidden ? null : columns.map((column) => <div className="vtg__column-header" key={column.id} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.header ?? column.id}</div>)}</div>
+      <div className="vtg__sr-only" id={instructionsId}>Use arrow keys to pan the timeline, Page Up and Page Down to scroll rows by page, and plus or minus to zoom around the center.</div>
+      <div className="vtg__corner" aria-hidden={rowHeaderHidden} aria-label="Row header columns">{rowHeaderHidden ? null : columns.map((column) => <div className="vtg__column-header" key={column.id} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.header ?? column.id}</div>)}</div>
       <div className="vtg__time-header" aria-label="Timeline time axis" role="region">
         <div ref={timeHeaderInnerRef} style={{ width: HORIZONTAL_SPACE, height: headerHeight, position: "relative" }}>
           {ticks.map((tick) => <div className={["vtg__header-tick", tick.major && "vtg__header-tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: headerHeight }}>{tick.label}</div>)}
