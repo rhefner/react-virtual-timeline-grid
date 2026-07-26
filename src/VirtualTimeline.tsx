@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./VirtualTimeline.css";
-import { clamp, getEventLayout, getVisibleEvents, getVisibleRows, getZoomedViewport, viewportTimeRange } from "./core";
+import { clamp, getEventLayout, getVisibleEventsForRows, getVisibleRows, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "./core";
 import { makeTicks } from "./timeMath";
 import type { TimelineEvent, TimelineRow, TimelineRowColumn, TimelineThemeTokens, TimelineViewport, TimelineZoomModifierKey, TimelineZoomModifierPredicate, VirtualTimelineProps } from "./types";
 
@@ -112,9 +112,9 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   const { startMs: visibleStartMs, endMs: visibleEndMs } = viewportTimeRange({ initialStartMs, scrollLeft, scrollTop, width: size.width, height: size.height, pxPerMs, originScrollLeft: INITIAL_SCROLL_LEFT });
   const totalHeight = Math.max(rows.length * rowHeight, size.height + 1);
   const rowIndexById = useMemo(() => new Map(rows.map((row, index) => [row.id, index])), [rows]);
+  const eventsByRow = useMemo(() => indexEventsByRow(events), [events]);
   const { firstRow, rows: visibleRows } = getVisibleRows(rows, scrollTop, size.height, rowHeight, overscanRows);
-  const visibleRowIds = useMemo(() => new Set(visibleRows.map((row) => row.id)), [visibleRows]);
-  const visibleEvents = useMemo(() => getVisibleEvents(events, visibleRowIds, rowIndexById, visibleStartMs, visibleEndMs).events, [events, rowIndexById, visibleEndMs, visibleRowIds, visibleStartMs]);
+  const visibleEvents = useMemo(() => getVisibleEventsForRows(visibleRows, eventsByRow, visibleStartMs, visibleEndMs), [eventsByRow, visibleEndMs, visibleRows, visibleStartMs]);
   const ticks = useMemo(() => makeTicks(visibleStartMs, visibleEndMs, pxPerMs, locale, timeZone), [locale, timeZone, visibleStartMs, visibleEndMs, pxPerMs]);
   const emitViewport = useCallback((viewport: TimelineViewport) => onViewportChange?.(viewport), [onViewportChange]);
   useEffect(() => () => {

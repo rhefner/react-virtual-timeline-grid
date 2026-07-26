@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getEventLayout, getVisibleEvents, getVisibleRows, getZoomedViewport, viewportTimeRange } from "../../src/core";
+import { getEventLayout, getVisibleEvents, getVisibleEventsForRows, getVisibleRows, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "../../src/core";
 
 const rows = Array.from({ length: 100 }, (_, index) => ({ id: `row-${index}` }));
 
@@ -30,6 +30,15 @@ describe("framework-agnostic timeline core", () => {
       { id: "c", rowId: "row-20", startMs: 10, endMs: 20 },
     ], new Set(["row-1", "row-2"]), rowIndexById, 0, 50);
     expect(visible.events.map((event) => event.id)).toEqual(["a"]);
+  });
+
+  it("filters indexed row events without scanning unrelated rows", () => {
+    const indexed = indexEventsByRow([
+      { id: "a", rowId: "row-1", startMs: 10, endMs: 20 },
+      { id: "b", rowId: "row-2", startMs: 100, endMs: 120 },
+      { id: "c", rowId: "row-20", startMs: 10, endMs: 20 },
+    ]);
+    expect(getVisibleEventsForRows(rows.slice(1, 3), indexed, 0, 50).map((event) => event.id)).toEqual(["a"]);
   });
 
   it("lays out events in pixel space", () => {

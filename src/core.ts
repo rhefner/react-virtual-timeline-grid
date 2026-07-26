@@ -63,6 +63,26 @@ export function getVisibleEvents<Event extends CoreTimelineEvent>(events: Event[
   };
 }
 
+export function indexEventsByRow<Event extends CoreTimelineEvent>(events: Event[]) {
+  const byRow = new Map<string, Event[]>();
+  for (const event of events) {
+    const rowEvents = byRow.get(event.rowId);
+    if (rowEvents) rowEvents.push(event);
+    else byRow.set(event.rowId, [event]);
+  }
+  return byRow;
+}
+
+export function getVisibleEventsForRows<Row extends CoreTimelineRow, Event extends CoreTimelineEvent>(rows: Row[], eventsByRow: Map<string, Event[]>, startMs: number, endMs: number) {
+  const visible: Event[] = [];
+  for (const row of rows) {
+    const rowEvents = eventsByRow.get(row.id);
+    if (!rowEvents) continue;
+    for (const event of rowEvents) if (intersects(event.startMs, event.endMs, startMs, endMs)) visible.push(event);
+  }
+  return visible;
+}
+
 export function getZoomedViewport(args: {
   initialStartMs: number;
   scrollLeft: number;
