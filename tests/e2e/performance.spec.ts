@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
 
 test("large demo stays within render budget", async ({ page }) => {
-  const marks: number[] = [];
-  page.on("console", (msg) => {
-    const text = msg.text();
-    if (text.startsWith("vtg-perf:")) marks.push(Number(text.slice("vtg-perf:".length)));
-  });
   const started = Date.now();
   await page.goto("/");
   await page.locator(".vtg__event").first().waitFor();

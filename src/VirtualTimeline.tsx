@@ -109,6 +109,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
 }: VirtualTimelineProps<Row, Event>) {
   const [scrollRef, size] = useElementSize<HTMLDivElement>();
   const instructionsId = useId();
+  const rowHeaderPaneId = useId();
   const rowHeaderInnerRef = useRef<HTMLDivElement | null>(null);
   const timeHeaderInnerRef = useRef<HTMLDivElement | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -156,7 +157,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     node.scrollLeft = INITIAL_SCROLL_LEFT;
     applyHeaderTransforms(node.scrollTop, INITIAL_SCROLL_LEFT);
   }, [applyHeaderTransforms, scrollRef]);
-  const syncScroll = useCallback(() => {
+  const syncScroll = useCallback((nextPxPerMs = pxPerMs) => {
     const node = scrollRef.current;
     if (!node) return;
     const top = node.scrollTop;
@@ -165,9 +166,9 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     setScrollTop(top);
     setScrollLeft(left);
     emitViewport({
-      startMs: initialStartMs + (left - INITIAL_SCROLL_LEFT) / pxPerMs,
-      endMs: initialStartMs + (left - INITIAL_SCROLL_LEFT + Math.max(1, node.clientWidth)) / pxPerMs,
-      pxPerMs,
+      startMs: initialStartMs + (left - INITIAL_SCROLL_LEFT) / nextPxPerMs,
+      endMs: initialStartMs + (left - INITIAL_SCROLL_LEFT + Math.max(1, node.clientWidth)) / nextPxPerMs,
+      pxPerMs: nextPxPerMs,
       scrollTop: top,
     });
   }, [applyHeaderTransforms, emitViewport, initialStartMs, pxPerMs, scrollRef]);
@@ -190,7 +191,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     zoomRafRef.current = requestAnimationFrame(() => {
       zoomRafRef.current = null;
       node.scrollLeft = next.scrollLeft;
-      syncScroll();
+      syncScroll(next.pxPerMs);
     });
   }, [initialStartMs, maxPxPerMs, minPxPerMs, pxPerMs, scrollRef, syncScroll]);
   const zoomAt = useCallback((anchorX: number, factor: number) => zoomToPxAt(anchorX, pxPerMs * factor), [pxPerMs, zoomToPxAt]);
@@ -313,7 +314,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     if (zoomRafRef.current !== null) cancelAnimationFrame(zoomRafRef.current);
     zoomRafRef.current = requestAnimationFrame(() => {
       zoomRafRef.current = null;
-      syncScroll();
+      syncScroll(nextPxPerMs);
     });
   }, [applyHeaderTransforms, initialStartMs, maxPxPerMs, minPxPerMs, pxPerMs, scrollRef, syncScroll]);
   const onTouchPointerEnd = useCallback((event: PointerEvent) => {
@@ -351,13 +352,13 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
           {ticks.map((tick) => <div className={["vtg__header-tick", tick.major && "vtg__header-tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: headerHeight }}>{tick.label}</div>)}
         </div>
       </div>
-      <div className={["vtg__row-header-pane", isResizingRowHeader && "vtg__row-header-pane--resizing"].filter(Boolean).join(" ")} aria-hidden={rowHeaderHidden} aria-label="Timeline row headers">
+      <div className={["vtg__row-header-pane", isResizingRowHeader && "vtg__row-header-pane--resizing"].filter(Boolean).join(" ")} aria-hidden={rowHeaderHidden} aria-label="Timeline row headers" id={rowHeaderPaneId}>
         <div className="vtg__row-header-viewport">
           <div className="vtg__row-header-layer" ref={rowHeaderInnerRef} style={{ height: totalHeight, position: "relative" }}>
             {visibleRows.map((row, i) => <div className={["vtg__row-header", row.className].filter(Boolean).join(" ")} id={`vtg-row-header-${row.id}`} key={row.id} style={{ top: (firstRow + i) * rowHeight, height: rowHeight }}>{columns.map((column) => <div className="vtg__row-cell" key={column.id} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.renderCell ? column.renderCell(row) : row.label}</div>)}</div>)}
           </div>
         </div>
-        {!rowHeaderHidden && rowHeaderResizable ? <div aria-label="Resize row header" aria-orientation="vertical" aria-valuemax={rowHeaderMaxWidth} aria-valuemin={rowHeaderMinWidth} aria-valuenow={Math.round(effectiveRowHeaderWidth)} className="vtg__row-resizer" role="separator" tabIndex={0} onKeyDown={onResizeKeyDown} onPointerDown={startResize} /> : null}
+        {!rowHeaderHidden && rowHeaderResizable ? <div aria-controls={rowHeaderPaneId} aria-label="Resize row header" aria-orientation="vertical" aria-valuemax={rowHeaderMaxWidth} aria-valuemin={rowHeaderMinWidth} aria-valuenow={Math.round(effectiveRowHeaderWidth)} className="vtg__row-resizer" role="separator" tabIndex={0} onKeyDown={onResizeKeyDown} onPointerDown={startResize} /> : null}
       </div>
       <div aria-colcount={1} aria-describedby={instructionsId} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -" aria-label="Timeline viewport" aria-rowcount={rows.length} aria-roledescription="timeline grid" className="vtg__body-scroll" onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
         <div className="vtg__spacer" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
