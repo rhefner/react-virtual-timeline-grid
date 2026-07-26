@@ -19,6 +19,14 @@ test("renders rows/events and custom left columns", async ({ page }) => {
   expect(await page.locator(".vtg__event").count()).toBeGreaterThan(0);
 });
 
+test("announces empty state without rendering event cells", async ({ page }) => {
+  await page.goto("/?empty=1");
+  const grid = page.getByRole("grid", { name: "Timeline viewport" });
+  await expect(grid).toHaveAttribute("aria-rowcount", "0");
+  await expect(page.locator(".vtg__empty")).toContainText("No timeline rows match the current demo view.");
+  await expect(page.locator(".vtg__event")).toHaveCount(0);
+});
+
 test("wheel behavior: normal vertical, shift horizontal, configured modifier zoom", async ({ page, isMobile }) => {
   test.skip(isMobile, "desktop wheel semantics are covered in the desktop project");
   await page.goto("/");

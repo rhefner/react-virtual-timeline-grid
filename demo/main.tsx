@@ -28,6 +28,9 @@ function App() {
   const [zoomModifier, setZoomModifier] = useState<TimelineZoomModifierKey>("ctrlOrMeta");
   const [showColumns, setShowColumns] = useState(true);
   const [viewport, setViewport] = useState<TimelineViewport | null>(null);
+  const showEmptyState = useMemo(() => new URLSearchParams(window.location.search).get("empty") === "1", []);
+  const demoRows = showEmptyState ? [] : rows;
+  const demoEvents = showEmptyState ? [] : events;
   const fmt = useMemo(() => new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }), []);
   const rowColumns = useMemo(() => [
     { id: "system", header: "System", width: 180, renderCell: (row: DemoRow) => row.label },
@@ -63,10 +66,11 @@ function App() {
         <p className="demo-hints">Keyboard: focus the grid, arrows pan, PageUp/PageDown page rows, +/- zoom. Drag or focus the left divider to resize columns.</p>
       </header>
       <VirtualTimeline
-        rows={rows}
-        events={events}
+        rows={demoRows}
+        events={demoEvents}
         initialStartMs={now - 12 * 60 * 60 * 1000}
         initialPxPerMs={0.00012}
+        emptyContent="No timeline rows match the current demo view."
         rowHeight={42}
         rowHeaderHidden={!showColumns}
         zoomWheelModifier={zoomModifier}
