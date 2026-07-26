@@ -16,7 +16,7 @@ test("renders rows/events and custom left columns", async ({ page }) => {
   await expect(page.getByRole("grid", { name: "Timeline viewport" })).toHaveAttribute("aria-keyshortcuts", /ArrowUp/);
   await expect(page.getByRole("grid", { name: "Timeline viewport" })).toHaveAccessibleDescription(/Use arrow keys to pan/);
   await expect(page.getByTestId("viewport-readout")).toContainText("visible");
-  await expect(page.locator(".vtg__event")).toHaveCount(await page.locator(".vtg__event").count());
+  expect(await page.locator(".vtg__event").count()).toBeGreaterThan(0);
 });
 
 test("wheel behavior: normal vertical, shift horizontal, configured modifier zoom", async ({ page, isMobile }) => {
