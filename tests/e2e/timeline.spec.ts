@@ -150,6 +150,10 @@ test("timeline viewport supports keyboard pan and zoom", async ({ page, isMobile
   await expect.poll(async () => (await read()).eventWidth).toBeGreaterThan(panned.eventWidth);
   const zoomed = await read();
   expect(zoomed.eventWidth).toBeGreaterThan(panned.eventWidth);
+  await page.keyboard.press("-");
+  await expect.poll(async () => (await read()).eventWidth).toBeLessThan(zoomed.eventWidth);
+  const zoomedOut = await read();
+  expect(zoomedOut.eventWidth).toBeLessThan(zoomed.eventWidth);
 });
 
 test("headers stay visually synced with body scroll", async ({ page }) => {

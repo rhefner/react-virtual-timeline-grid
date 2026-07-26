@@ -7,6 +7,7 @@ const STEPS = [
   24 * 60 * 60_000, 7 * 24 * 60 * 60_000, 30 * 24 * 60 * 60_000,
 ];
 
+const MAX_FORMATTER_CACHE_SIZE = 16;
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
 function getFormatter(locale: string, timeZone: string) {
@@ -14,6 +15,7 @@ function getFormatter(locale: string, timeZone: string) {
   let formatter = formatterCache.get(key);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat(locale, { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", timeZone });
+    if (formatterCache.size >= MAX_FORMATTER_CACHE_SIZE) formatterCache.delete(formatterCache.keys().next().value!);
     formatterCache.set(key, formatter);
   }
   return formatter;
