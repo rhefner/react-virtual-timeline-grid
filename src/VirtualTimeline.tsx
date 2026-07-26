@@ -63,15 +63,17 @@ function themeToStyle(theme?: Partial<TimelineThemeTokens>): React.CSSProperties
 interface EventItemProps<Event extends TimelineEvent> {
   event: Event;
   rowIndex: number;
+  rowRelative?: boolean;
   initialStartMs: number;
   pxPerMs: number;
   rowHeight: number;
   renderEvent?: (event: Event) => React.ReactNode;
 }
 
-function EventItemBase<Event extends TimelineEvent>({ event, rowIndex, initialStartMs, pxPerMs, rowHeight, renderEvent }: EventItemProps<Event>) {
+function EventItemBase<Event extends TimelineEvent>({ event, rowIndex, rowRelative = false, initialStartMs, pxPerMs, rowHeight, renderEvent }: EventItemProps<Event>) {
   const layout = getEventLayout(event, rowIndex, initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, rowHeight);
-  return <div aria-colindex={1} aria-label={typeof event.title === "string" ? event.title : event.id} aria-rowindex={rowIndex + 1} className={["vtg__event", event.className].filter(Boolean).join(" ")} role="gridcell" style={{ ...layout, "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
+  const style = rowRelative ? { ...layout, top: 6 } : layout;
+  return <div aria-colindex={1} aria-label={typeof event.title === "string" ? event.title : event.id} aria-rowindex={rowIndex + 1} className={["vtg__event", event.className].filter(Boolean).join(" ")} role="gridcell" style={{ ...style, "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
 }
 
 const EventItem = memo(EventItemBase) as typeof EventItemBase;
@@ -129,10 +131,10 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   const effectiveRowHeaderWidth = rowHeaderHidden ? 0 : hasUserResizedRowHeader ? measuredRowHeaderWidth : Math.max(measuredRowHeaderWidth, columnsNaturalWidth);
   const { startMs: visibleStartMs, endMs: visibleEndMs } = viewportTimeRange({ initialStartMs, scrollLeft, scrollTop, width: size.width, height: size.height, pxPerMs, originScrollLeft: INITIAL_SCROLL_LEFT });
   const totalHeight = Math.max(rows.length * rowHeight, size.height + 1);
-  const rowIndexById = useMemo(() => new Map(rows.map((row, index) => [row.id, index])), [rows]);
   const eventsByRow = useMemo(() => indexEventsByRow(events), [events]);
   const { firstRow, rows: visibleRows } = getVisibleRows(rows, scrollTop, size.height, rowHeight, overscanRows);
   const visibleEvents = useMemo(() => getVisibleEventsForRows(visibleRows, eventsByRow, visibleStartMs, visibleEndMs), [eventsByRow, visibleEndMs, visibleRows, visibleStartMs]);
+  const visibleEventsByRow = useMemo(() => indexEventsByRow(visibleEvents), [visibleEvents]);
   const ticks = useMemo(() => makeTicks(visibleStartMs, visibleEndMs, pxPerMs, locale, timeZone), [locale, timeZone, visibleStartMs, visibleEndMs, pxPerMs]);
   const emitViewport = useCallback((viewport: TimelineViewport) => onViewportChange?.(viewport), [onViewportChange]);
   useEffect(() => () => {
@@ -364,12 +366,11 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
         <div className="vtg__spacer" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
           <div className="vtg__canvas" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
             {rows.length === 0 ? <div aria-live="polite" className="vtg__empty">{emptyContent}</div> : null}
-            {visibleRows.map((row, i) => <div aria-labelledby={rowHeaderHidden ? undefined : `vtg-row-header-${row.id}`} aria-rowindex={firstRow + i + 1} className={["vtg__row", row.className].filter(Boolean).join(" ")} key={row.id} role="row" style={{ top: (firstRow + i) * rowHeight, height: rowHeight }} />)}
-            {ticks.map((tick) => <div className={["vtg__tick", tick.major && "vtg__tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: totalHeight }} />)}
-            {visibleEvents.map((event) => {
-              const rowIndex = rowIndexById.get(event.rowId);
-              return rowIndex == null ? null : <EventItem event={event} initialStartMs={initialStartMs} key={event.id} pxPerMs={pxPerMs} renderEvent={renderEvent} rowHeight={rowHeight} rowIndex={rowIndex} />;
+            {visibleRows.map((row, i) => {
+              const rowIndex = firstRow + i;
+              return <div aria-labelledby={rowHeaderHidden ? undefined : `vtg-row-header-${row.id}`} aria-rowindex={rowIndex + 1} className={["vtg__row", row.className].filter(Boolean).join(" ")} key={row.id} role="row" style={{ top: rowIndex * rowHeight, height: rowHeight }}>{(visibleEventsByRow.get(row.id) ?? []).map((event) => <EventItem event={event} initialStartMs={initialStartMs} key={event.id} pxPerMs={pxPerMs} renderEvent={renderEvent} rowHeight={rowHeight} rowIndex={rowIndex} rowRelative />)}</div>;
             })}
+            {ticks.map((tick) => <div className={["vtg__tick", tick.major && "vtg__tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: totalHeight }} />)}
           </div>
         </div>
       </div>
