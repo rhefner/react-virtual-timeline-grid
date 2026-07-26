@@ -330,7 +330,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   return (
     <div aria-label={ariaLabel} className={["vtg", rowHeaderHidden && "vtg--row-header-hidden", className].filter(Boolean).join(" ")} role="region" style={{ ...style, ...(height != null ? { height } : {}), ...themeToStyle(theme), "--vtg-row-header-width": `${effectiveRowHeaderWidth}px`, "--vtg-header-height": `${headerHeight}px` } as React.CSSProperties}>
       <div className="vtg__sr-only" id={instructionsId}>Use arrow keys to pan the timeline, Page Up and Page Down to scroll rows by page, and plus or minus to zoom around the center.</div>
-      <div className="vtg__corner" aria-hidden={rowHeaderHidden} aria-label="Row header columns">{rowHeaderHidden ? null : columns.map((column) => <div className="vtg__column-header" key={column.id} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.header ?? column.id}</div>)}</div>
+      <div className="vtg__corner" aria-hidden={rowHeaderHidden} aria-label="Row header columns" role={rowHeaderHidden ? undefined : "row"}>{rowHeaderHidden ? null : columns.map((column) => <div className="vtg__column-header" key={column.id} role="columnheader" style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.header ?? column.id}</div>)}</div>
       <div className="vtg__time-header" aria-label="Timeline time axis" role="region">
         <div ref={timeHeaderInnerRef} style={{ width: HORIZONTAL_SPACE, height: headerHeight, position: "relative" }}>
           {ticks.map((tick) => <div className={["vtg__header-tick", tick.major && "vtg__header-tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: headerHeight }}>{tick.label}</div>)}
@@ -341,7 +341,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
           <div className="vtg__row-header-layer" ref={rowHeaderInnerRef} style={{ height: totalHeight, position: "relative" }}>
             {visibleRows.map((row) => {
               const rowLayout = rowLayouts.rowLayoutById.get(row.id)!;
-              return <div className={["vtg__row-header", row.className].filter(Boolean).join(" ")} id={`vtg-row-header-${row.id}`} key={row.id} style={{ top: rowLayout.top, height: rowLayout.height }}>{columns.map((column) => <div className="vtg__row-cell" key={column.id} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.renderCell ? column.renderCell(row) : row.label}</div>)}</div>;
+              return <div className={["vtg__row-header", row.className].filter(Boolean).join(" ")} id={`vtg-row-header-${row.id}`} key={row.id} role="row" style={{ top: rowLayout.top, height: rowLayout.height }}>{columns.map((column) => <div className="vtg__row-cell" key={column.id} role="rowheader" style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.renderCell ? column.renderCell(row) : row.label}</div>)}</div>;
             })}
           </div>
         </div>
