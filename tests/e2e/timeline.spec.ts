@@ -12,6 +12,7 @@ test("renders rows/events and custom left columns", async ({ page }) => {
   await expect(page.getByText("Zoom wheel modifier")).toBeVisible();
   await expect(page.locator(".vtg__column-header", { hasText: "System" })).toBeVisible();
   await expect(page.locator(".vtg__event").first()).toBeVisible();
+  await expect(page.getByRole("grid", { name: "Timeline viewport" })).toHaveAttribute("aria-colcount", "1");
   await expect(page.getByTestId("viewport-readout")).toContainText("visible");
   await expect(page.locator(".vtg__event")).toHaveCount(await page.locator(".vtg__event").count());
 });

@@ -116,7 +116,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   const visibleRowIds = useMemo(() => new Set(visibleRows.map((row) => row.id)), [visibleRows]);
   const visibleEvents = useMemo(() => getVisibleEvents(events, visibleRowIds, rowIndexById, visibleStartMs, visibleEndMs).events, [events, rowIndexById, visibleEndMs, visibleRowIds, visibleStartMs]);
   const ticks = useMemo(() => makeTicks(visibleStartMs, visibleEndMs, pxPerMs, locale, timeZone), [locale, timeZone, visibleStartMs, visibleEndMs, pxPerMs]);
-  const gridColumnCount = Math.max(1, columns.length + ticks.length);
   const emitViewport = useCallback((viewport: TimelineViewport) => onViewportChange?.(viewport), [onViewportChange]);
   useEffect(() => () => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
@@ -342,7 +341,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
         </div>
         {!rowHeaderHidden && rowHeaderResizable ? <div aria-label="Resize row header" aria-orientation="vertical" aria-valuemax={rowHeaderMaxWidth} aria-valuemin={rowHeaderMinWidth} aria-valuenow={Math.round(effectiveRowHeaderWidth)} className="vtg__row-resizer" role="separator" tabIndex={0} onKeyDown={onResizeKeyDown} onPointerDown={startResize} /> : null}
       </div>
-      <div aria-colcount={gridColumnCount} aria-description="Use arrow keys to pan, Page Up and Page Down to scroll rows, and plus or minus to zoom around the center." aria-label="Timeline viewport" aria-rowcount={rows.length} className="vtg__body-scroll" onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
+      <div aria-colcount={1} aria-description="Use arrow keys to pan, Page Up and Page Down to scroll rows, and plus or minus to zoom around the center." aria-label="Timeline viewport" aria-rowcount={rows.length} className="vtg__body-scroll" onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
         <div className="vtg__spacer" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
           <div className="vtg__canvas" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
             {rows.length === 0 ? <div aria-live="polite" className="vtg__empty">{emptyContent}</div> : null}
