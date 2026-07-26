@@ -359,7 +359,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
         </div>
         {!rowHeaderHidden && rowHeaderResizable ? <div aria-label="Resize row header" aria-orientation="vertical" aria-valuemax={rowHeaderMaxWidth} aria-valuemin={rowHeaderMinWidth} aria-valuenow={Math.round(effectiveRowHeaderWidth)} className="vtg__row-resizer" role="separator" tabIndex={0} onKeyDown={onResizeKeyDown} onPointerDown={startResize} /> : null}
       </div>
-      <div aria-colcount={1} aria-describedby={instructionsId} aria-description="Use arrow keys to pan, Page Up and Page Down to scroll rows, and plus or minus to zoom around the center." aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -" aria-label="Timeline viewport" aria-rowcount={rows.length} aria-roledescription="timeline grid" className="vtg__body-scroll" onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
+      <div aria-colcount={1} aria-describedby={instructionsId} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -" aria-label="Timeline viewport" aria-rowcount={rows.length} aria-roledescription="timeline grid" className="vtg__body-scroll" onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
         <div className="vtg__spacer" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
           <div className="vtg__canvas" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
             {rows.length === 0 ? <div aria-live="polite" className="vtg__empty">{emptyContent}</div> : null}
