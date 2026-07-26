@@ -1,10 +1,12 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { VirtualTimeline, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey } from "../src";
+import { VirtualTimeline, type TimelineCellClick, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey } from "../src";
+import { createVirtualTimelineGrid } from "../src/vanilla";
 import "../src/VirtualTimeline.css";
 import "./style.css";
 
 type DemoRow = TimelineRow & { kind: "api" | "worker" | "db"; region: string };
+type FrameworkMode = "react" | "chakra" | "vanilla";
 
 const now = Date.now();
 const kinds: DemoRow["kind"][] = ["api", "worker", "db"];
@@ -14,6 +16,7 @@ const rows: DemoRow[] = Array.from({ length: 10_000 }, (_, index) => ({
   label: `system-${String(index).padStart(5, "0")}`,
   kind: kinds[index % kinds.length],
   region: regions[index % regions.length],
+  height: index % 11 === 0 ? 56 : 42,
 }));
 
 const colors = ["#38bdf8", "#22c55e", "#f97316", "#a78bfa", "#ef4444"];
@@ -24,11 +27,32 @@ const events: TimelineEvent[] = Array.from({ length: 80_000 }, (_, index) => {
   return { id: `event-${index}`, rowId: `system-${row}`, startMs: start, endMs: start + duration, title: `job-${index}`, color: colors[index % colors.length] };
 });
 
+function VanillaPreview({ demoEvents, demoRows }: { demoEvents: TimelineEvent[]; demoRows: DemoRow[] }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!ref.current) return;
+    const handle = createVirtualTimelineGrid(ref.current, {
+      rows: demoRows,
+      events: demoEvents,
+      initialStartMs: now - 12 * 60 * 60 * 1000,
+      initialPxPerMs: 0.00012,
+      rowHeight: 42,
+      renderRowHeader: (row) => `${row.label} · ${row.kind} · ${row.region}`,
+      renderEvent: (event) => String(event.title ?? event.id),
+    });
+    return () => handle.destroy();
+  }, [demoEvents, demoRows]);
+  return <div className="demo-framework-panel" data-testid="vanilla-preview" ref={ref} />;
+}
+
 function App() {
   const demoParams = useMemo(() => new URLSearchParams(window.location.search), []);
   const [zoomModifier, setZoomModifier] = useState<TimelineZoomModifierKey>("ctrlOrMeta");
   const [showColumns, setShowColumns] = useState(() => demoParams.get("columns") !== "0");
   const [viewport, setViewport] = useState<TimelineViewport | null>(null);
+  const [framework, setFramework] = useState<FrameworkMode>("react");
+  const [stackOverlaps, setStackOverlaps] = useState(true);
+  const [lastClick, setLastClick] = useState("click a row/time cell or event");
   const showEmptyState = demoParams.get("empty") === "1";
   const rowHeaderResizable = demoParams.get("resizable") !== "0";
   const demoRows = showEmptyState ? [] : rows;
@@ -40,11 +64,44 @@ function App() {
     { id: "region", header: "Region", width: 76, renderCell: (row: DemoRow) => row.region },
   ], []);
   const renderEvent = useCallback((event: TimelineEvent) => <span>{event.title}</span>, []);
+  const onCellClick = useCallback((cell: TimelineCellClick<DemoRow, TimelineEvent>) => {
+    const kind = cell.event ? `event ${cell.event.id}` : "empty cell";
+    setLastClick(`${kind} · ${cell.row.id} · ${fmt.format(cell.timeMs)}`);
+  }, [fmt]);
+  const timeline = (
+    <VirtualTimeline
+      rows={demoRows}
+      events={demoEvents}
+      initialStartMs={now - 12 * 60 * 60 * 1000}
+      initialPxPerMs={0.00012}
+      emptyContent="No timeline rows match the current demo view."
+      rowHeight={(row) => row.height ?? 42}
+      eventStacking={stackOverlaps ? "stack" : "overlay"}
+      eventLaneHeight={24}
+      eventLaneGap={4}
+      rowHeaderHidden={!showColumns}
+      rowHeaderResizable={rowHeaderResizable}
+      zoomWheelModifier={zoomModifier}
+      theme={framework === "chakra" ? { bg: "#0f172a", panel: "#102a43", line: "rgba(125, 211, 252, .24)", lineStrong: "rgba(125, 211, 252, .52)", event: "#06b6d4", radius: "16px" } : undefined}
+      onCellClick={onCellClick}
+      onViewportChange={setViewport}
+      rowColumns={rowColumns}
+      renderEvent={renderEvent}
+    />
+  );
   return (
     <main>
       <header>
         <h1>react-virtual-timeline-grid</h1>
-        <p>Framework-agnostic core + React adapter. Wheel scrolls vertically, Shift+wheel scrolls horizontally, selected modifier + wheel zooms around the pointer. Pinch on touchscreens zooms.</p>
+        <p>Framework-agnostic core + React/Chakra-style and vanilla adapters. Click cells/events, stack overlaps into lanes, drag/keyboard-resize left columns, and zoom with wheel/touch.</p>
+        <label className="demo-control">
+          Framework view
+          <select value={framework} onChange={(event) => setFramework(event.target.value as FrameworkMode)}>
+            <option value="react">React adapter</option>
+            <option value="chakra">Chakra-themed React</option>
+            <option value="vanilla">Vanilla/static JS adapter</option>
+          </select>
+        </label>
         <label className="demo-control">
           Zoom wheel modifier
           <select value={zoomModifier} onChange={(event) => setZoomModifier(event.target.value as TimelineZoomModifierKey)}>
@@ -57,30 +114,18 @@ function App() {
           </select>
         </label>
         <label className="demo-control">
-          <input checked={showColumns} onChange={(event) => setShowColumns(event.target.checked)} type="checkbox" />
-          show left columns
+          <input checked={showColumns} onChange={(event) => setShowColumns(event.target.checked)} type="checkbox" /> show left columns
+        </label>
+        <label className="demo-control">
+          <input checked={stackOverlaps} onChange={(event) => setStackOverlaps(event.target.checked)} type="checkbox" /> stack overlapping events
         </label>
         <output aria-live="polite" className="demo-viewport" data-testid="viewport-readout">
-          {viewport
-            ? `visible ${fmt.format(viewport.startMs)}–${fmt.format(viewport.endMs)} · zoom ${viewport.pxPerMs.toExponential(2)} · row ${Math.floor(viewport.scrollTop / 42)}`
-            : "visible window pending"}
+          {viewport ? `visible ${fmt.format(viewport.startMs)}–${fmt.format(viewport.endMs)} · zoom ${viewport.pxPerMs.toExponential(2)} · row ${Math.floor(viewport.scrollTop / 42)}` : "visible window pending"}
         </output>
+        <output aria-live="polite" className="demo-viewport" data-testid="cell-click-readout">{lastClick}</output>
         <p className="demo-hints">Keyboard: focus the grid, arrows pan, PageUp/PageDown page rows, +/- zoom. Drag or focus the left divider to resize columns.</p>
       </header>
-      <VirtualTimeline
-        rows={demoRows}
-        events={demoEvents}
-        initialStartMs={now - 12 * 60 * 60 * 1000}
-        initialPxPerMs={0.00012}
-        emptyContent="No timeline rows match the current demo view."
-        rowHeight={42}
-        rowHeaderHidden={!showColumns}
-        rowHeaderResizable={rowHeaderResizable}
-        zoomWheelModifier={zoomModifier}
-        onViewportChange={setViewport}
-        rowColumns={rowColumns}
-        renderEvent={renderEvent}
-      />
+      {framework === "vanilla" ? <VanillaPreview demoEvents={demoEvents} demoRows={demoRows} /> : timeline}
     </main>
   );
 }

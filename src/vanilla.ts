@@ -56,6 +56,10 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     const totalHeight = Math.max(opts.rows.length * rowHeight, height + 1);
     spacer.style.width = canvas.style.width = `${HORIZONTAL_SPACE}px`;
     spacer.style.height = canvas.style.height = `${totalHeight}px`;
+    if (scrollLeft === INITIAL_SCROLL_LEFT && scroll.scrollLeft !== INITIAL_SCROLL_LEFT) {
+      scroll.scrollLeft = INITIAL_SCROLL_LEFT;
+      scrollLeft = scroll.scrollLeft;
+    }
     const range = viewportTimeRange({ initialStartMs: opts.initialStartMs, scrollLeft, scrollTop, width, height, pxPerMs, originScrollLeft: INITIAL_SCROLL_LEFT });
     const rowIndexById = new Map(opts.rows.map((row, index) => [row.id, index]));
     const visible = getVisibleRows(opts.rows, scrollTop, height, rowHeight, 8);

@@ -5,6 +5,7 @@ h1 { font-size: 22px; margin: 0; }
 p { color: #94a3b8; flex-basis: 100%; margin: 0; }
 .demo-control { align-items: center; color: #cbd5e1; display: inline-flex; gap: 8px; }
 .demo-control select { background: #101827; border: 1px solid #243244; border-radius: 8px; color: #e5e7eb; padding: 6px 8px; }
+.demo-framework-panel { min-height: calc(100vh - 220px); }
 .demo-control input { accent-color: #38bdf8; }
 .demo-viewport { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 999px; color: #bae6fd; font: 600 12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 7px 10px; }
 .demo-hints { color: #7dd3fc; font-size: 13px; }

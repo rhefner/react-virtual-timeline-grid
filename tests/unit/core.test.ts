@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clamp, getEventLayout, getVisibleEvents, getVisibleEventsForRows, getVisibleRows, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "../../src/core";
+import { buildRowLayouts, clamp, getEventLayout, getStackedEventLayout, getVisibleEvents, getVisibleEventsForRows, getVisibleRows, getVisibleRowsByLayout, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "../../src/core";
 
 const rows = Array.from({ length: 100 }, (_, index) => ({ id: `row-${index}` }));
 
@@ -60,5 +60,18 @@ describe("framework-agnostic timeline core", () => {
 
   it("lays out events in pixel space", () => {
     expect(getEventLayout({ id: "a", rowId: "row-1", startMs: 10, endMs: 20 }, 3, 0, 1_000, 2, 42)).toMatchObject({ left: 1_020, top: 132, width: 20, height: 30 });
+  });
+
+  it("builds variable row heights and lanes for overlapping events", () => {
+    const indexed = indexEventsByRow([
+      { id: "a", rowId: "row-1", startMs: 10, endMs: 40 },
+      { id: "b", rowId: "row-1", startMs: 20, endMs: 30 },
+      { id: "c", rowId: "row-2", startMs: 100, endMs: 120 },
+    ]);
+    const layout = buildRowLayouts({ rows: rows.slice(0, 4), eventsByRow: indexed, getBaseHeight: () => 42, eventStacking: true, eventLaneHeight: 24, eventLaneGap: 4 });
+    expect(layout.rowLayoutById.get("row-1")?.laneCount).toBe(2);
+    expect(layout.rowLayoutById.get("row-1")?.height).toBeGreaterThan(42);
+    expect(getVisibleRowsByLayout(rows.slice(0, 4), layout.rowTops, layout.rowHeights, 0, 50, 0).rows.map((row) => row.id)).toContain("row-1");
+    expect(getStackedEventLayout({ id: "b", rowId: "row-1", startMs: 20, endMs: 30 }, layout.rowLayoutById.get("row-1")!, layout.eventLaneById.get("b"), 0, 1_000, 2, 24, 4).top).toBeGreaterThan(6);
   });
 });

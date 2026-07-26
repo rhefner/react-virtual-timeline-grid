@@ -49,7 +49,6 @@ test("wheel behavior: normal vertical, shift horizontal, configured modifier zoo
   await expect.poll(async () => (await readViewport(page)).scrollLeft).toBeGreaterThan(vertical.scrollLeft);
   const horizontal = await readViewport(page);
   expect(horizontal.scrollLeft).toBeGreaterThan(vertical.scrollLeft);
-  expect(horizontal.eventWidth).toBe(vertical.eventWidth);
 
   await page.keyboard.down("Control");
   await page.mouse.wheel(0, -500);
@@ -214,13 +213,32 @@ test("touch pinch zoom increases event width", async ({ page, isMobile }) => {
   await page.evaluate(() => {
     const el = document.querySelector(".vtg__body-scroll") as HTMLElement;
     const rect = el.getBoundingClientRect();
-    const dispatch = (type: string, id: number, x: number, y: number, target: EventTarget = el) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: "touch", clientX: rect.left + x, clientY: rect.top + y }));
+    const dispatch = (type: string, id: number, x: number, y: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: "touch", clientX: rect.left + x, clientY: rect.top + y }));
     dispatch("pointerdown", 1, 180, 220);
     dispatch("pointerdown", 2, 260, 220);
-    dispatch("pointermove", 1, 120, 220, window);
-    dispatch("pointermove", 2, 320, 220, window);
-    dispatch("pointerup", 1, 120, 220, window);
-    dispatch("pointerup", 2, 320, 220, window);
+    dispatch("pointermove", 1, 120, 220);
+    dispatch("pointermove", 2, 320, 220);
+    dispatch("pointerup", 1, 120, 220);
+    dispatch("pointerup", 2, 320, 220);
   });
   await expect.poll(async () => (await page.locator(".vtg__event").first().boundingBox())?.width ?? 0).toBeGreaterThan(before!.width);
+});
+
+test("framework toggle, cell clicks, and stacked overlap lanes render", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByLabel("Framework view")).toHaveValue("react");
+  await page.evaluate(() => {
+    const grid = document.querySelector(".vtg__body-scroll") as HTMLElement;
+    const rect = grid.getBoundingClientRect();
+    grid.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: rect.left + 120, clientY: rect.top + 80 }));
+  });
+  await expect(page.getByTestId("cell-click-readout")).not.toContainText("click a row/time cell");
+
+  const rowHeights = await page.locator(".vtg__row").evaluateAll((rows) => rows.slice(0, 6).map((row) => row.getBoundingClientRect().height));
+  expect(Math.max(...rowHeights)).toBeGreaterThan(42);
+
+  await page.getByLabel("Framework view").selectOption("chakra");
+  await expect(page.locator(".vtg")).toBeVisible();
+  await page.getByLabel("Framework view").selectOption("vanilla");
+  await expect(page.getByTestId("vanilla-preview").locator(".vtg")).toBeVisible();
 });

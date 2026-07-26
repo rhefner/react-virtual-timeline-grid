@@ -6,6 +6,7 @@ export type TimelineZoomModifierPredicate = (event: WheelEvent) => boolean;
 export interface TimelineRow {
   id: string;
   label: ReactNode;
+  height?: number;
   className?: string;
   data?: unknown;
 }
@@ -19,6 +20,14 @@ export interface TimelineEvent {
   className?: string;
   color?: string;
   data?: unknown;
+}
+
+export interface TimelineCellClick<Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent> {
+  row: Row;
+  rowIndex: number;
+  timeMs: number;
+  event?: Event;
+  nativeEvent: React.MouseEvent<HTMLDivElement>;
 }
 
 export interface TimelineViewport {
@@ -59,7 +68,10 @@ export interface VirtualTimelineProps<Row extends TimelineRow = TimelineRow, Eve
   initialPxPerMs?: number;
   minPxPerMs?: number;
   maxPxPerMs?: number;
-  rowHeight?: number;
+  rowHeight?: number | ((row: Row, index: number) => number);
+  eventStacking?: "overlay" | "stack";
+  eventLaneHeight?: number;
+  eventLaneGap?: number;
   headerHeight?: number;
   rowHeaderWidth?: number;
   rowHeaderHidden?: boolean;
@@ -81,6 +93,8 @@ export interface VirtualTimelineProps<Row extends TimelineRow = TimelineRow, Eve
   className?: string;
   renderRowHeader?: (row: Row) => ReactNode;
   renderEvent?: (event: Event) => ReactNode;
+  onCellClick?: (cell: TimelineCellClick<Row, Event>) => void;
+  onEventClick?: (event: Event, nativeEvent: React.MouseEvent<HTMLDivElement>) => void;
   onViewportChange?: (viewport: TimelineViewport) => void;
 }
 
