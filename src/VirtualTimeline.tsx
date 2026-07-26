@@ -73,7 +73,7 @@ interface EventItemProps<Event extends TimelineEvent> {
 function EventItemBase<Event extends TimelineEvent>({ event, rowIndex, rowRelative = false, initialStartMs, pxPerMs, rowHeight, renderEvent }: EventItemProps<Event>) {
   const layout = getEventLayout(event, rowIndex, initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, rowHeight);
   const style = rowRelative ? { ...layout, top: 6 } : layout;
-  return <div aria-colindex={1} aria-label={typeof event.title === "string" ? event.title : event.id} aria-rowindex={rowIndex + 1} className={["vtg__event", event.className].filter(Boolean).join(" ")} role="gridcell" style={{ ...style, "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
+  return <div aria-colindex={1} aria-label={typeof event.title === "string" ? event.title : event.id} className={["vtg__event", event.className].filter(Boolean).join(" ")} role="gridcell" style={{ ...style, "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
 }
 
 const EventItem = memo(EventItemBase) as typeof EventItemBase;
