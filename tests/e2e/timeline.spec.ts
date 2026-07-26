@@ -122,12 +122,15 @@ test("row header resizer is keyboard accessible", async ({ page, isMobile }) => 
   await page.keyboard.press("ArrowRight");
   const grown = await page.locator(".vtg__corner").boundingBox();
   expect(grown!.width).toBeGreaterThan(before!.width + 20);
+  await expect(resizer).toHaveAttribute("aria-valuenow", String(Math.round(grown!.width)));
   await page.keyboard.press("Home");
   const min = await page.locator(".vtg__corner").boundingBox();
   expect(min!.width).toBeLessThan(grown!.width - 100);
+  await expect(resizer).toHaveAttribute("aria-valuenow", String(Math.round(min!.width)));
   await page.keyboard.press("End");
   const max = await page.locator(".vtg__corner").boundingBox();
   expect(max!.width).toBeGreaterThan(min!.width + 300);
+  await expect(resizer).toHaveAttribute("aria-valuenow", String(Math.round(max!.width)));
 });
 
 test("timeline viewport supports keyboard pan and zoom", async ({ page, isMobile }) => {
