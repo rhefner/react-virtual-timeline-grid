@@ -119,6 +119,18 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   const scroll = root.querySelector(".vtg__body-scroll") as HTMLElement;
   const spacer = root.querySelector(".vtg__spacer") as HTMLElement;
   const canvas = root.querySelector(".vtg__canvas") as HTMLElement;
+  root.setAttribute("role", "region");
+  root.setAttribute("aria-label", "Virtual timeline grid");
+  corner.setAttribute("role", "row");
+  corner.setAttribute("aria-label", "Row header columns");
+  header.setAttribute("role", "region");
+  header.setAttribute("aria-label", "Timeline time axis");
+  rowPane.setAttribute("role", "region");
+  rowPane.setAttribute("aria-label", "Timeline row headers");
+  scroll.setAttribute("role", "grid");
+  scroll.setAttribute("aria-label", "Timeline viewport");
+  scroll.setAttribute("aria-colcount", "1");
+  scroll.tabIndex = 0;
   rowPane.style.overflow = "hidden";
   scroll.scrollLeft = INITIAL_SCROLL_LEFT;
 
@@ -134,7 +146,10 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     if (opts.height != null) root.style.height = typeof opts.height === "number" ? `${opts.height}px` : opts.height;
     applyTheme(root, opts.theme);
     rowPane.style.display = opts.rowHeaderHidden ? "none" : "block";
+    rowPane.setAttribute("aria-hidden", String(Boolean(opts.rowHeaderHidden)));
     corner.style.display = opts.rowHeaderHidden ? "none" : "flex";
+    corner.setAttribute("aria-hidden", String(Boolean(opts.rowHeaderHidden)));
+    scroll.setAttribute("aria-rowcount", String(opts.rows.length));
   }
 
   function emitViewport(range: { startMs: number; endMs: number }) {
@@ -170,6 +185,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
       for (const column of columns) {
         const cell = document.createElement("div");
         cell.className = "vtg__column-header";
+        cell.setAttribute("role", "columnheader");
         cell.style.width = `${column.width ?? 120}px`;
         appendContent(cell, column.header);
         corner.append(cell);
@@ -191,6 +207,8 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
       if (!rowLayout) return;
       const rowHeader = document.createElement("div");
       rowHeader.className = "vtg__row-header";
+      rowHeader.id = `vtg-vanilla-row-header-${row.id}`;
+      rowHeader.setAttribute("role", "row");
       rowHeader.style.top = `${rowLayout.top - scrollTop}px`;
       rowHeader.style.height = `${rowLayout.height}px`;
       if (opts.renderRowHeader) appendContent(rowHeader, opts.renderRowHeader(row));
@@ -199,6 +217,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
         for (const column of columns) {
           const cell = document.createElement("div");
           cell.className = "vtg__row-cell";
+          cell.setAttribute("role", "rowheader");
           cell.style.width = `${column.width ?? 120}px`;
           appendContent(cell, column.renderCell ? column.renderCell(row) : String(row.label ?? row.id));
           rowHeader.append(cell);
@@ -207,6 +226,9 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
       rowInner.append(rowHeader);
       const rowEl = document.createElement("div");
       rowEl.className = "vtg__row";
+      rowEl.setAttribute("role", "row");
+      rowEl.setAttribute("aria-rowindex", String(opts.rows.findIndex((candidate) => candidate.id === row.id) + 1));
+      if (!opts.rowHeaderHidden) rowEl.setAttribute("aria-labelledby", rowHeader.id);
       rowEl.style.top = `${rowLayout.top}px`;
       rowEl.style.height = `${rowLayout.height}px`;
       canvas.append(rowEl);
@@ -223,6 +245,9 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
       const layout = getStackedEventLayout(event, rowLayout, rowLayouts.eventLaneById.get(event.id), opts.initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, opts.eventLaneHeight ?? 24, opts.eventLaneGap ?? 4);
       const eventEl = document.createElement("div");
       eventEl.className = ["vtg__event", event.className].filter(Boolean).join(" ");
+      eventEl.setAttribute("role", "gridcell");
+      eventEl.setAttribute("aria-colindex", "1");
+      eventEl.setAttribute("aria-label", String(event.title ?? event.id));
       Object.assign(eventEl.style, { left: `${layout.left}px`, top: `${layout.top}px`, width: `${layout.width}px`, height: `${layout.height}px` });
       if (event.color) eventEl.style.setProperty("--vtg-event", event.color);
       appendContent(eventEl, opts.renderEvent ? opts.renderEvent(event) : String(event.title ?? event.id));

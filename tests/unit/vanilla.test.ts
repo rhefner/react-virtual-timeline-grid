@@ -34,8 +34,13 @@ describe("vanilla timeline adapter", () => {
     });
 
     expect(handle.element).toBe(container.firstElementChild);
+    expect(container.querySelector(".vtg__body-scroll")?.getAttribute("role")).toBe("grid");
+    expect(container.querySelector(".vtg__body-scroll")?.getAttribute("aria-rowcount")).toBe("2");
+    expect(container.querySelector(".vtg__row")?.getAttribute("aria-labelledby")).toBe("vtg-vanilla-row-header-row-1");
     expect(container.querySelector(".vtg__row-header")?.textContent).toContain("Worker 1");
+    expect(container.querySelector(".vtg__row-cell")?.getAttribute("role")).toBe("rowheader");
     expect(container.querySelector(".vtg__event")?.textContent).toBe("Deploy");
+    expect(container.querySelector(".vtg__event")?.getAttribute("aria-label")).toBe("Deploy");
 
     handle.update({ events: [{ id: "event-2", rowId: "row-2", startMs: initialStartMs, endMs: initialStartMs + 120_000, title: "Backup" }] });
 
