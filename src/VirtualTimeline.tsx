@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./VirtualTimeline.css";
 import { clamp, getEventLayout, getVisibleEventsForRows, getVisibleRows, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "./core";
 import { makeTicks } from "./timeMath";
@@ -59,6 +59,22 @@ function themeToStyle(theme?: Partial<TimelineThemeTokens>): React.CSSProperties
   if (!theme) return {};
   return Object.fromEntries(Object.entries(theme).map(([key, value]) => [themeVarNames[key as keyof TimelineThemeTokens], value])) as React.CSSProperties;
 }
+
+interface EventItemProps<Event extends TimelineEvent> {
+  event: Event;
+  rowIndex: number;
+  initialStartMs: number;
+  pxPerMs: number;
+  rowHeight: number;
+  renderEvent?: (event: Event) => React.ReactNode;
+}
+
+function EventItemBase<Event extends TimelineEvent>({ event, rowIndex, initialStartMs, pxPerMs, rowHeight, renderEvent }: EventItemProps<Event>) {
+  const layout = getEventLayout(event, rowIndex, initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, rowHeight);
+  return <div aria-colindex={1} aria-label={typeof event.title === "string" ? event.title : event.id} aria-rowindex={rowIndex + 1} className={["vtg__event", event.className].filter(Boolean).join(" ")} role="gridcell" style={{ ...layout, "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
+}
+
+const EventItem = memo(EventItemBase) as typeof EventItemBase;
 
 export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent>({
   rows,
@@ -349,9 +365,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
             {ticks.map((tick) => <div className={["vtg__tick", tick.major && "vtg__tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: totalHeight }} />)}
             {visibleEvents.map((event) => {
               const rowIndex = rowIndexById.get(event.rowId);
-              if (rowIndex == null) return null;
-              const layout = getEventLayout(event, rowIndex, initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, rowHeight);
-              return <div aria-colindex={1} aria-label={typeof event.title === "string" ? event.title : event.id} aria-rowindex={rowIndex + 1} className={["vtg__event", event.className].filter(Boolean).join(" ")} key={event.id} role="gridcell" style={{ ...layout, "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
+              return rowIndex == null ? null : <EventItem event={event} initialStartMs={initialStartMs} key={event.id} pxPerMs={pxPerMs} renderEvent={renderEvent} rowHeight={rowHeight} rowIndex={rowIndex} />;
             })}
           </div>
         </div>

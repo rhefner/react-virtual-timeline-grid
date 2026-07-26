@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { VirtualTimeline, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey } from "../src";
 import "../src/VirtualTimeline.css";
@@ -28,7 +28,13 @@ function App() {
   const [zoomModifier, setZoomModifier] = useState<TimelineZoomModifierKey>("ctrlOrMeta");
   const [showColumns, setShowColumns] = useState(true);
   const [viewport, setViewport] = useState<TimelineViewport | null>(null);
-  const fmt = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  const fmt = useMemo(() => new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }), []);
+  const rowColumns = useMemo(() => [
+    { id: "system", header: "System", width: 180, renderCell: (row: DemoRow) => row.label },
+    { id: "kind", header: "Kind", width: 92, renderCell: (row: DemoRow) => <span className={`badge kind-${row.kind}`}>{row.kind}</span> },
+    { id: "region", header: "Region", width: 76, renderCell: (row: DemoRow) => row.region },
+  ], []);
+  const renderEvent = useCallback((event: TimelineEvent) => <span>{event.title}</span>, []);
   return (
     <main>
       <header>
@@ -65,12 +71,8 @@ function App() {
         rowHeaderHidden={!showColumns}
         zoomWheelModifier={zoomModifier}
         onViewportChange={setViewport}
-        rowColumns={[
-          { id: "system", header: "System", width: 180, renderCell: (row) => row.label },
-          { id: "kind", header: "Kind", width: 92, renderCell: (row) => <span className={`badge kind-${row.kind}`}>{row.kind}</span> },
-          { id: "region", header: "Region", width: 76, renderCell: (row) => row.region },
-        ]}
-        renderEvent={(event) => <span>{event.title}</span>}
+        rowColumns={rowColumns}
+        renderEvent={renderEvent}
       />
     </main>
   );
