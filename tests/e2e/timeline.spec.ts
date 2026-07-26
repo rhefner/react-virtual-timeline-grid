@@ -181,7 +181,6 @@ test("touch pinch zoom increases event width", async ({ page, isMobile }) => {
   const box = await body.boundingBox();
   expect(box).not.toBeNull();
   const before = await page.locator(".vtg__event").first().boundingBox();
-  await page.touchscreen.tap(box!.x + 220, box!.y + 220);
   await page.evaluate(() => {
     const el = document.querySelector(".vtg__body-scroll") as HTMLElement;
     const rect = el.getBoundingClientRect();
@@ -194,6 +193,4 @@ test("touch pinch zoom increases event width", async ({ page, isMobile }) => {
     dispatch("pointerup", 2, 320, 220);
   });
   await expect.poll(async () => (await page.locator(".vtg__event").first().boundingBox())?.width ?? 0).toBeGreaterThan(before!.width);
-  const after = await page.locator(".vtg__event").first().boundingBox();
-  expect(after!.width).toBeGreaterThan(before!.width);
 });

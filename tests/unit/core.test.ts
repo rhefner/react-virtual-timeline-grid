@@ -15,6 +15,11 @@ describe("framework-agnostic timeline core", () => {
     expect(viewportTimeRange({ initialStartMs: 1_000, scrollLeft: 1_100, scrollTop: 0, width: 500, height: 200, pxPerMs: 0.5, originScrollLeft: 1_000 })).toEqual({ startMs: 1_200, endMs: 2_200 });
   });
 
+  it("keeps time range math stable for collapsed viewport dimensions", () => {
+    expect(viewportTimeRange({ initialStartMs: 1_000, scrollLeft: 900, scrollTop: 0, width: 0, height: 0, pxPerMs: 0.5, originScrollLeft: 1_000 })).toEqual({ startMs: 800, endMs: 802 });
+    expect(viewportTimeRange({ initialStartMs: 1_000, scrollLeft: 0, scrollTop: 0, width: 250, height: 0, pxPerMs: 0.25, originScrollLeft: 1_000 })).toEqual({ startMs: -3_000, endMs: -2_000 });
+  });
+
   it("keeps the anchor time stable while zooming", () => {
     const before = viewportTimeRange({ initialStartMs: 0, scrollLeft: 1_000, scrollTop: 0, width: 500, height: 200, pxPerMs: 1, originScrollLeft: 1_000 });
     const zoom = getZoomedViewport({ initialStartMs: 0, scrollLeft: 1_000, originScrollLeft: 1_000, anchorX: 250, oldPxPerMs: 1, nextPxPerMs: 2, minPxPerMs: 0.5, maxPxPerMs: 4 });
