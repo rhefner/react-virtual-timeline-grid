@@ -1,3 +1,5 @@
+"use client";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./VirtualTimeline.css";
 import { clamp, getEventLayout, getVisibleEvents, getVisibleRows, getZoomedViewport, viewportTimeRange } from "./core";
@@ -114,6 +116,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   const visibleRowIds = useMemo(() => new Set(visibleRows.map((row) => row.id)), [visibleRows]);
   const visibleEvents = useMemo(() => getVisibleEvents(events, visibleRowIds, rowIndexById, visibleStartMs, visibleEndMs).events, [events, rowIndexById, visibleEndMs, visibleRowIds, visibleStartMs]);
   const ticks = useMemo(() => makeTicks(visibleStartMs, visibleEndMs, pxPerMs, locale, timeZone), [locale, timeZone, visibleStartMs, visibleEndMs, pxPerMs]);
+  const gridColumnCount = Math.max(1, columns.length + ticks.length);
   const emitViewport = useCallback((viewport: TimelineViewport) => onViewportChange?.(viewport), [onViewportChange]);
   useEffect(() => () => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
@@ -284,6 +287,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     const nextPxPerMs = clamp(touchRef.current.startPxPerMs * (distance / touchRef.current.startDistance), minPxPerMs, maxPxPerMs);
     const node = scrollRef.current;
     if (!node || nextPxPerMs === pxPerMs) return;
+    node.style.touchAction = "none";
     const rect = node.getBoundingClientRect();
     const midpointX = (points[0].x + points[1].x) / 2 - rect.left;
     const nextScrollLeft = INITIAL_SCROLL_LEFT + (touchRef.current.anchorTimeMs - initialStartMs) * nextPxPerMs - midpointX;
@@ -300,6 +304,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     if (event.pointerType !== "touch") return;
     touchRef.current.pointers.delete(event.pointerId);
     if (touchRef.current.pointers.size < 2) touchRef.current.startDistance = 0;
+    if (touchRef.current.pointers.size < 2 && scrollRef.current) scrollRef.current.style.touchAction = "pan-x pan-y";
     try {
       if (scrollRef.current?.hasPointerCapture(event.pointerId)) scrollRef.current.releasePointerCapture(event.pointerId);
     } catch {
@@ -318,6 +323,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       node.removeEventListener("pointermove", onTouchPointerMove);
       node.removeEventListener("pointerup", onTouchPointerEnd);
       node.removeEventListener("pointercancel", onTouchPointerEnd);
+      node.style.touchAction = "pan-x pan-y";
     };
   }, [onTouchPointerDown, onTouchPointerEnd, onTouchPointerMove, scrollRef]);
   return (
@@ -331,22 +337,22 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       <div className={["vtg__row-header-pane", isResizingRowHeader && "vtg__row-header-pane--resizing"].filter(Boolean).join(" ")} aria-hidden={rowHeaderHidden}>
         <div className="vtg__row-header-viewport">
           <div className="vtg__row-header-layer" ref={rowHeaderInnerRef} style={{ height: totalHeight, position: "relative" }}>
-            {visibleRows.map((row, i) => <div className={["vtg__row-header", row.className].filter(Boolean).join(" ")} key={row.id} style={{ top: (firstRow + i) * rowHeight, height: rowHeight }}>{columns.map((column) => <div className="vtg__row-cell" key={column.id} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.renderCell ? column.renderCell(row) : row.label}</div>)}</div>)}
+            {visibleRows.map((row, i) => <div className={["vtg__row-header", row.className].filter(Boolean).join(" ")} id={`vtg-row-header-${row.id}`} key={row.id} style={{ top: (firstRow + i) * rowHeight, height: rowHeight }}>{columns.map((column) => <div className="vtg__row-cell" key={column.id} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.renderCell ? column.renderCell(row) : row.label}</div>)}</div>)}
           </div>
         </div>
         {!rowHeaderHidden && rowHeaderResizable ? <div aria-label="Resize row header" aria-orientation="vertical" aria-valuemax={rowHeaderMaxWidth} aria-valuemin={rowHeaderMinWidth} aria-valuenow={Math.round(effectiveRowHeaderWidth)} className="vtg__row-resizer" role="separator" tabIndex={0} onKeyDown={onResizeKeyDown} onPointerDown={startResize} /> : null}
       </div>
-      <div aria-label="Timeline viewport" className="vtg__body-scroll" onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
+      <div aria-colcount={gridColumnCount} aria-description="Use arrow keys to pan, Page Up and Page Down to scroll rows, and plus or minus to zoom around the center." aria-label="Timeline viewport" aria-rowcount={rows.length} className="vtg__body-scroll" onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
         <div className="vtg__spacer" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
           <div className="vtg__canvas" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
-            {rows.length === 0 ? <div className="vtg__empty">{emptyContent}</div> : null}
-            {visibleRows.map((row, i) => <div className={["vtg__row", row.className].filter(Boolean).join(" ")} key={row.id} style={{ top: (firstRow + i) * rowHeight, height: rowHeight }} />)}
+            {rows.length === 0 ? <div aria-live="polite" className="vtg__empty">{emptyContent}</div> : null}
+            {visibleRows.map((row, i) => <div aria-labelledby={rowHeaderHidden ? undefined : `vtg-row-header-${row.id}`} aria-rowindex={firstRow + i + 1} className={["vtg__row", row.className].filter(Boolean).join(" ")} key={row.id} role="row" style={{ top: (firstRow + i) * rowHeight, height: rowHeight }} />)}
             {ticks.map((tick) => <div className={["vtg__tick", tick.major && "vtg__tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: totalHeight }} />)}
             {visibleEvents.map((event) => {
               const rowIndex = rowIndexById.get(event.rowId);
               if (rowIndex == null) return null;
               const layout = getEventLayout(event, rowIndex, initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, rowHeight);
-              return <div className={["vtg__event", event.className].filter(Boolean).join(" ")} key={event.id} style={{ ...layout, "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
+              return <div aria-colindex={1} aria-label={typeof event.title === "string" ? event.title : event.id} aria-rowindex={rowIndex + 1} className={["vtg__event", event.className].filter(Boolean).join(" ")} key={event.id} role="gridcell" style={{ ...layout, "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
             })}
           </div>
         </div>
