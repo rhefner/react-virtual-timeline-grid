@@ -28,6 +28,12 @@
       "require": "./dist/index.cjs",
       "default": "./dist/index.js"
     },
+    "./chakra": {
+      "types": "./dist/chakra.d.ts",
+      "import": "./dist/chakra.js",
+      "require": "./dist/chakra.cjs",
+      "default": "./dist/chakra.js"
+    },
     "./vanilla": {
       "types": "./dist/vanilla.d.ts",
       "import": "./dist/vanilla.js",
@@ -42,14 +48,24 @@
     "test:e2e": "playwright test",
     "test:perf": "playwright test tests/e2e/performance.spec.ts",
     "test:all": "npm run typecheck && npm run test && npm run build && npm run check:pack && npm run test:e2e",
-    "check:pack": "test -f dist/index.d.ts && test -f dist/vanilla.d.ts && test -f dist/react-virtual-timeline-grid.css && npm pack --dry-run --json > /tmp/react-virtual-timeline-grid-pack.json",
+    "check:pack": "test -f dist/index.d.ts && test -f dist/chakra.d.ts && test -f dist/vanilla.d.ts && test -f dist/react-virtual-timeline-grid.css && npm pack --dry-run --json > /tmp/react-virtual-timeline-grid-pack.json",
     "typecheck": "tsc --noEmit",
     "build": "vite build && tsc -p tsconfig.build.json",
     "preview": "vite preview --host 0.0.0.0"
   },
   "peerDependencies": {
+    "@chakra-ui/react": ">=3.36.1",
+    "@emotion/react": ">=11.14.0",
     "react": ">=18.3.0 || >=19.0.0",
     "react-dom": ">=18.3.0 || >=19.0.0"
+  },
+  "peerDependencyMeta": {
+    "@chakra-ui/react": {
+      "optional": true
+    },
+    "@emotion/react": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@chakra-ui/react": "^3.36.1",

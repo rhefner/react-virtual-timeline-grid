@@ -1,7 +1,7 @@
-import { Box, ChakraProvider, defaultSystem } from "@chakra-ui/react";
+import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { VirtualTimeline, type TimelineCellClick, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey } from "../src";
+import { ChakraVirtualTimeline, VirtualTimeline, type TimelineCellClick, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey } from "../src";
 import { createVirtualTimelineGrid } from "../src/vanilla";
 import "../src/VirtualTimeline.css";
 import "./style.css";
@@ -69,28 +69,30 @@ function App() {
     const kind = cell.event ? `event ${cell.event.id}` : "empty cell";
     setLastClick(`${kind} · ${cell.row.id} · ${fmt.format(cell.timeMs)}`);
   }, [fmt]);
-  const timeline = (
-    <VirtualTimeline
-      rows={demoRows}
-      events={demoEvents}
-      initialStartMs={now - 12 * 60 * 60 * 1000}
-      initialPxPerMs={0.00012}
-      emptyContent="No timeline rows match the current demo view."
-      rowHeight={(row) => row.height ?? 42}
-      eventStacking={stackOverlaps ? "stack" : "overlay"}
-      eventLaneHeight={24}
-      eventLaneGap={4}
-      rowHeaderHidden={!showColumns}
-      rowHeaderResizable={rowHeaderResizable}
-      zoomWheelModifier={zoomModifier}
-      theme={framework === "chakra" ? { bg: "#0f172a", panel: "#102a43", line: "rgba(125, 211, 252, .24)", lineStrong: "rgba(125, 211, 252, .52)", event: "#06b6d4", radius: "16px" } : undefined}
-      onCellClick={onCellClick}
-      onViewportChange={setViewport}
-      rowColumns={rowColumns}
-      renderEvent={renderEvent}
-    />
-  );
-  const renderedTimeline = framework === "chakra" ? <ChakraProvider value={defaultSystem}><Box bg="gray.950" borderColor="cyan.700" borderRadius="2xl" borderWidth="1px" p="2">{timeline}</Box></ChakraProvider> : timeline;
+  const timelineProps = {
+    rows: demoRows,
+    events: demoEvents,
+    initialStartMs: now - 12 * 60 * 60 * 1000,
+    initialPxPerMs: 0.00012,
+    emptyContent: "No timeline rows match the current demo view.",
+    rowHeight: (row: DemoRow) => row.height ?? 42,
+    eventStacking: stackOverlaps ? "stack" as const : "overlay" as const,
+    eventLaneHeight: 24,
+    eventLaneGap: 4,
+    rowHeaderHidden: !showColumns,
+    rowHeaderResizable,
+    zoomWheelModifier: zoomModifier,
+    onCellClick,
+    onViewportChange: setViewport,
+    rowColumns,
+    renderEvent,
+  };
+  const timeline = <VirtualTimeline {...timelineProps} />;
+  const renderedTimeline = framework === "chakra" ? (
+    <ChakraProvider value={defaultSystem}>
+      <ChakraVirtualTimeline {...timelineProps} colorPalette="cyan" containerProps={{ p: "2", shadow: "lg" }} />
+    </ChakraProvider>
+  ) : timeline;
   return (
     <main>
       <header>
