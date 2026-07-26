@@ -104,11 +104,9 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   const touchRef = useRef<{ pointers: Map<number, { x: number; y: number }>; startDistance: number; startPxPerMs: number; anchorTimeMs: number }>(
     { pointers: new Map(), startDistance: 0, startPxPerMs: initialPxPerMs, anchorTimeMs: initialStartMs },
   );
-
   const columns = useMemo(() => (rowColumns?.length ? rowColumns : defaultColumns(renderRowHeader)).filter((column) => !column.hidden), [renderRowHeader, rowColumns]);
   const columnsNaturalWidth = columns.reduce((sum, column) => sum + (column.width ?? measuredRowHeaderWidth), 0);
   const effectiveRowHeaderWidth = rowHeaderHidden ? 0 : hasUserResizedRowHeader ? measuredRowHeaderWidth : Math.max(measuredRowHeaderWidth, columnsNaturalWidth);
-
   const { startMs: visibleStartMs, endMs: visibleEndMs } = viewportTimeRange({ initialStartMs, scrollLeft, scrollTop, width: size.width, height: size.height, pxPerMs, originScrollLeft: INITIAL_SCROLL_LEFT });
   const totalHeight = Math.max(rows.length * rowHeight, size.height + 1);
   const rowIndexById = useMemo(() => new Map(rows.map((row, index) => [row.id, index])), [rows]);
@@ -117,34 +115,28 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
   const visibleEvents = useMemo(() => getVisibleEvents(events, visibleRowIds, rowIndexById, visibleStartMs, visibleEndMs).events, [events, rowIndexById, visibleEndMs, visibleRowIds, visibleStartMs]);
   const ticks = useMemo(() => makeTicks(visibleStartMs, visibleEndMs, pxPerMs, locale, timeZone), [locale, timeZone, visibleStartMs, visibleEndMs, pxPerMs]);
   const emitViewport = useCallback((viewport: TimelineViewport) => onViewportChange?.(viewport), [onViewportChange]);
-
   useEffect(() => () => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     if (zoomRafRef.current !== null) cancelAnimationFrame(zoomRafRef.current);
   }, []);
-
   useEffect(() => {
     if (!hasUserResizedRowHeader) setMeasuredRowHeaderWidth(rowHeaderWidth);
   }, [hasUserResizedRowHeader, rowHeaderWidth]);
-
   const setRowHeaderWidth = useCallback((width: number) => {
     const next = clamp(width, rowHeaderMinWidth, rowHeaderMaxWidth);
     setMeasuredRowHeaderWidth(next);
     onRowHeaderWidthChange?.(next);
   }, [onRowHeaderWidthChange, rowHeaderMaxWidth, rowHeaderMinWidth]);
-
   const applyHeaderTransforms = useCallback((top: number, left: number) => {
     if (rowHeaderInnerRef.current) rowHeaderInnerRef.current.style.transform = `translate3d(0, ${-top}px, 0)`;
     if (timeHeaderInnerRef.current) timeHeaderInnerRef.current.style.transform = `translate3d(${-left}px, 0, 0)`;
   }, []);
-
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
     node.scrollLeft = INITIAL_SCROLL_LEFT;
     applyHeaderTransforms(node.scrollTop, INITIAL_SCROLL_LEFT);
   }, [applyHeaderTransforms, scrollRef]);
-
   const syncScroll = useCallback(() => {
     const node = scrollRef.current;
     if (!node) return;
@@ -160,7 +152,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       scrollTop: top,
     });
   }, [applyHeaderTransforms, emitViewport, initialStartMs, pxPerMs, scrollRef]);
-
   const onScroll = useCallback(() => {
     const node = scrollRef.current;
     if (node) applyHeaderTransforms(node.scrollTop, node.scrollLeft);
@@ -170,7 +161,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       syncScroll();
     });
   }, [applyHeaderTransforms, scrollRef, syncScroll]);
-
   const zoomToPxAt = useCallback((anchorX: number, nextPx: number) => {
     const node = scrollRef.current;
     if (!node) return;
@@ -184,9 +174,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       syncScroll();
     });
   }, [initialStartMs, maxPxPerMs, minPxPerMs, pxPerMs, scrollRef, syncScroll]);
-
   const zoomAt = useCallback((anchorX: number, factor: number) => zoomToPxAt(anchorX, pxPerMs * factor), [pxPerMs, zoomToPxAt]);
-
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
@@ -199,7 +187,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     node.addEventListener("wheel", onWheel, { passive: false });
     return () => node.removeEventListener("wheel", onWheel);
   }, [scrollRef, zoomAt, zoomWheelModifier]);
-
   const startResize = useCallback((event: React.PointerEvent) => {
     event.preventDefault();
     event.stopPropagation();
@@ -227,7 +214,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
   }, [effectiveRowHeaderWidth, setRowHeaderWidth]);
-
   const onResizeKeyDown = useCallback((event: React.KeyboardEvent) => {
     if (!rowHeaderResizable || rowHeaderHidden) return;
     const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -243,7 +229,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       setRowHeaderWidth(event.key === "Home" ? rowHeaderMinWidth : rowHeaderMaxWidth);
     }
   }, [effectiveRowHeaderWidth, rowHeaderHidden, rowHeaderMaxWidth, rowHeaderMinWidth, rowHeaderResizable, rowHeaderResizeStep, setRowHeaderWidth]);
-
   const onBodyKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
     const node = scrollRef.current;
     if (!node) return;
@@ -271,7 +256,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       zoomAt(node.clientWidth / 2, event.key === "-" ? 0.82 : 1.22);
     }
   }, [rowHeight, scrollRef, syncScroll, zoomAt]);
-
   const onTouchPointerDown = useCallback((event: PointerEvent) => {
     if (event.pointerType !== "touch") return;
     touchRef.current.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -290,7 +274,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       touchRef.current.anchorTimeMs = initialStartMs + (scrollRef.current!.scrollLeft - INITIAL_SCROLL_LEFT + midpointX) / pxPerMs;
     }
   }, [initialStartMs, pxPerMs, scrollRef]);
-
   const onTouchPointerMove = useCallback((event: PointerEvent) => {
     if (event.pointerType !== "touch" || !touchRef.current.pointers.has(event.pointerId)) return;
     touchRef.current.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
@@ -313,7 +296,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       syncScroll();
     });
   }, [applyHeaderTransforms, initialStartMs, maxPxPerMs, minPxPerMs, pxPerMs, scrollRef, syncScroll]);
-
   const onTouchPointerEnd = useCallback((event: PointerEvent) => {
     if (event.pointerType !== "touch") return;
     touchRef.current.pointers.delete(event.pointerId);
@@ -324,7 +306,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       // See setPointerCapture note above.
     }
   }, [scrollRef]);
-
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
@@ -339,7 +320,6 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       node.removeEventListener("pointercancel", onTouchPointerEnd);
     };
   }, [onTouchPointerDown, onTouchPointerEnd, onTouchPointerMove, scrollRef]);
-
   return (
     <div aria-label={ariaLabel} className={["vtg", rowHeaderHidden && "vtg--row-header-hidden", className].filter(Boolean).join(" ")} role="region" style={{ ...style, ...(height != null ? { height } : {}), ...themeToStyle(theme), "--vtg-row-header-width": `${effectiveRowHeaderWidth}px`, "--vtg-header-height": `${headerHeight}px` } as React.CSSProperties}>
       <div className="vtg__corner" aria-hidden={rowHeaderHidden}>{rowHeaderHidden ? null : columns.map((column) => <div className="vtg__column-header" key={column.id} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.header ?? column.id}</div>)}</div>
@@ -356,7 +336,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
         </div>
         {!rowHeaderHidden && rowHeaderResizable ? <div aria-label="Resize row header" aria-orientation="vertical" aria-valuemax={rowHeaderMaxWidth} aria-valuemin={rowHeaderMinWidth} aria-valuenow={Math.round(effectiveRowHeaderWidth)} className="vtg__row-resizer" role="separator" tabIndex={0} onKeyDown={onResizeKeyDown} onPointerDown={startResize} /> : null}
       </div>
-      <div aria-label="Timeline viewport" className="vtg__body-scroll" onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} tabIndex={0}>
+      <div aria-label="Timeline viewport" className="vtg__body-scroll" onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
         <div className="vtg__spacer" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
           <div className="vtg__canvas" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
             {rows.length === 0 ? <div className="vtg__empty">{emptyContent}</div> : null}
