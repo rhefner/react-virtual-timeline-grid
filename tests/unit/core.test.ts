@@ -46,6 +46,12 @@ describe("framework-agnostic timeline core", () => {
     expect(getVisibleEventsForRows(rows.slice(1, 3), indexed, 0, 50).map((event) => event.id)).toEqual(["a"]);
   });
 
+  it("handles empty row and event collections", () => {
+    expect(getVisibleRows([], 0, 200, 42, 2)).toEqual({ firstRow: 0, lastRow: -1, rows: [] });
+    expect(indexEventsByRow([]).size).toBe(0);
+    expect(getVisibleEventsForRows([], indexEventsByRow([]), 0, 50)).toEqual([]);
+  });
+
   it("lays out events in pixel space", () => {
     expect(getEventLayout({ id: "a", rowId: "row-1", startMs: 10, endMs: 20 }, 3, 0, 1_000, 2, 42)).toMatchObject({ left: 1_020, top: 132, width: 20, height: 30 });
   });
