@@ -90,6 +90,18 @@ test("left columns can be hidden and row header can be resized", async ({ page, 
   expect(shrunk!.width).toBeLessThan(after!.width - 80);
 });
 
+test("demo URL params can start with hidden or locked row headers", async ({ page }) => {
+  await page.goto("/?columns=0&resizable=0");
+  const grid = page.locator(".vtg");
+  await expect(grid).toHaveClass(/vtg--row-header-hidden/);
+  await expect(page.getByLabel("show left columns")).not.toBeChecked();
+  await expect(page.getByRole("separator", { name: "Resize row header" })).toHaveCount(0);
+
+  await page.getByLabel("show left columns").check();
+  await expect(grid).not.toHaveClass(/vtg--row-header-hidden/);
+  await expect(page.getByRole("separator", { name: "Resize row header" })).toHaveCount(0);
+});
+
 test("left column resize works with touch pointer events", async ({ page, isMobile }) => {
   test.skip(!isMobile, "touch resize test runs in mobile/touch project");
   await page.goto("/");

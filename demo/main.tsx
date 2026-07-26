@@ -25,10 +25,12 @@ const events: TimelineEvent[] = Array.from({ length: 80_000 }, (_, index) => {
 });
 
 function App() {
+  const demoParams = useMemo(() => new URLSearchParams(window.location.search), []);
   const [zoomModifier, setZoomModifier] = useState<TimelineZoomModifierKey>("ctrlOrMeta");
-  const [showColumns, setShowColumns] = useState(true);
+  const [showColumns, setShowColumns] = useState(() => demoParams.get("columns") !== "0");
   const [viewport, setViewport] = useState<TimelineViewport | null>(null);
-  const showEmptyState = useMemo(() => new URLSearchParams(window.location.search).get("empty") === "1", []);
+  const showEmptyState = demoParams.get("empty") === "1";
+  const rowHeaderResizable = demoParams.get("resizable") !== "0";
   const demoRows = showEmptyState ? [] : rows;
   const demoEvents = showEmptyState ? [] : events;
   const fmt = useMemo(() => new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }), []);
@@ -73,6 +75,7 @@ function App() {
         emptyContent="No timeline rows match the current demo view."
         rowHeight={42}
         rowHeaderHidden={!showColumns}
+        rowHeaderResizable={rowHeaderResizable}
         zoomWheelModifier={zoomModifier}
         onViewportChange={setViewport}
         rowColumns={rowColumns}
