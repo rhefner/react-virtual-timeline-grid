@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+
+import "@radix-ui/themes/styles.css";
+import { Box, Theme } from "@radix-ui/themes";
+import { cva } from "class-variance-authority";
+import clsx from "clsx";
+import { twMerge } from "tailwind-merge";
+import { createRoot as createSolidRoot, createSignal } from "solid-js";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { VirtualTimeline, type TimelineEvent, type TimelineRow } from "../../src";
+import { createVirtualTimelineGrid } from "../../src/vanilla";
+
+const start = Date.UTC(2026, 0, 1);
+const rows: TimelineRow[] = [{ id: "a", label: "Alpha" }];
+const events: TimelineEvent[] = [{ id: "e", rowId: "a", startMs: start, endMs: start + 60_000, title: "Event" }];
+
+describe("framework and styling compatibility", () => {
+  it("lets Solid own lifecycle while using the vanilla adapter", () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    createSolidRoot((dispose) => {
+      const [rowLabel] = createSignal("Solid row");
+      const handle = createVirtualTimelineGrid(container, { rows: [{ id: "solid", label: rowLabel() }], events: [], initialStartMs: start });
+      expect(container.querySelector(".vtg__row-header")?.textContent).toContain("Solid row");
+      handle.destroy();
+      dispose();
+    });
+    expect(container.childElementCount).toBe(0);
+    container.remove();
+  });
+
+  it("renders inside Radix Themes without adapter API changes", () => {
+    const html = renderToString(
+      <Theme>
+        <Box className="radix-shell">
+          <VirtualTimeline rows={rows} events={events} initialStartMs={start} />
+        </Box>
+      </Theme>,
+    );
+    expect(html).toContain("vtg");
+    expect(html).toContain("radix-shell");
+  });
+
+  it("accepts Tailwind/shadcn-style class composition without losing timeline classes", () => {
+    const eventClass = cva("rounded-md border bg-sky-500 text-white", { variants: { state: { active: "shadow-lg", muted: "opacity-70" } } });
+    const shellClass = twMerge(clsx("rounded-xl border bg-background text-foreground", false && "hidden"));
+    const html = renderToString(
+      <VirtualTimeline
+        rows={rows}
+        events={[{ ...events[0], className: eventClass({ state: "active" }) }]}
+        initialStartMs={start}
+        className={shellClass}
+        renderEvent={(event) => <span className="text-xs font-medium">{event.title}</span>}
+      />,
+    );
+    expect(html).toContain("rounded-xl border bg-background text-foreground");
+    expect(html).toContain("rounded-md border bg-sky-500 text-white");
+    expect(html).toContain("vtg__event");
+  });
+});

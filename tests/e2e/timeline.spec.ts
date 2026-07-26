@@ -242,8 +242,23 @@ test("framework toggle, cell clicks, and stacked overlap lanes render", async ({
   await page.getByLabel("Framework view").selectOption("chakra");
   await expect(page.getByLabel("Framework view")).toHaveValue("chakra");
   await expect(page.locator(".vtg")).toBeVisible();
+  const chakraReadout = await page.getByTestId("cell-click-readout").textContent();
+  await page.evaluate(() => {
+    const grid = document.querySelector(".vtg__body-scroll") as HTMLElement;
+    const rect = grid.getBoundingClientRect();
+    grid.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: rect.left + 220, clientY: rect.top + 180 }));
+  });
+  await expect.poll(async () => page.getByTestId("cell-click-readout").textContent()).not.toBe(chakraReadout);
   await page.getByLabel("Framework view").selectOption("vanilla");
   await expect(page.getByTestId("vanilla-preview").locator(".vtg")).toBeVisible();
+  const vanillaReadout = await page.getByTestId("cell-click-readout").textContent();
+  await page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll").evaluate((grid) => {
+    const rect = grid.getBoundingClientRect();
+    grid.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: rect.left + 260, clientY: rect.top + 220 }));
+  });
+  await expect.poll(async () => page.getByTestId("cell-click-readout").textContent()).not.toBe(vanillaReadout);
+  const vanillaHeights = await page.locator("[data-testid='vanilla-preview'] .vtg__row").evaluateAll((rows) => rows.slice(0, 6).map((row) => row.getBoundingClientRect().height));
+  expect(Math.max(...vanillaHeights)).toBeGreaterThan(42);
   const beforeHeaders = await page.locator("[data-testid='vanilla-preview'] .vtg__row-header").evaluateAll((headers) => headers.slice(0, 3).map((header) => header.textContent));
   await page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll").evaluate((scroll) => {
     scroll.scrollTop = 5_000;

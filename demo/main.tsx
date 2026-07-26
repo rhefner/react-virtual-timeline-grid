@@ -1,8 +1,8 @@
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ChakraVirtualTimeline, VirtualTimeline, type TimelineCellClick, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey } from "../src";
-import { createVirtualTimelineGrid } from "../src/vanilla";
+import { ChakraVirtualTimeline, VirtualTimeline, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey } from "../src";
+import { createVirtualTimelineGrid, type VanillaTimelineCellClick } from "../src/vanilla";
 import "../src/VirtualTimeline.css";
 import "./style.css";
 
@@ -28,21 +28,39 @@ const events: TimelineEvent[] = Array.from({ length: 80_000 }, (_, index) => {
   return { id: `event-${index}`, rowId: `system-${row}`, startMs: start, endMs: start + duration, title: `job-${index}`, color: colors[index % colors.length] };
 });
 
-function VanillaPreview({ demoEvents, demoRows }: { demoEvents: TimelineEvent[]; demoRows: DemoRow[] }) {
+function VanillaPreview({ demoEvents, demoRows, onCellClick, rowHeaderHidden, stackOverlaps, zoomWheelModifier, onViewportChange }: { demoEvents: TimelineEvent[]; demoRows: DemoRow[]; onCellClick: (cell: VanillaTimelineCellClick<DemoRow, TimelineEvent>) => void; rowHeaderHidden: boolean; stackOverlaps: boolean; zoomWheelModifier: TimelineZoomModifierKey; onViewportChange: (viewport: TimelineViewport) => void }) {
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!ref.current) return;
+    const textCell = (value: string, className?: string) => {
+      const span = document.createElement("span");
+      if (className) span.className = className;
+      span.textContent = value;
+      return span;
+    };
     const handle = createVirtualTimelineGrid(ref.current, {
       rows: demoRows,
       events: demoEvents,
       initialStartMs: now - 12 * 60 * 60 * 1000,
       initialPxPerMs: 0.00012,
-      rowHeight: 42,
-      renderRowHeader: (row) => `${row.label} · ${row.kind} · ${row.region}`,
+      rowHeight: (row) => row.height ?? 42,
+      eventStacking: stackOverlaps ? "stack" : "overlay",
+      eventLaneHeight: 24,
+      eventLaneGap: 4,
+      rowHeaderHidden,
+      rowHeaderWidth: 348,
+      zoomWheelModifier,
+      onCellClick,
+      onViewportChange,
+      rowColumns: [
+        { id: "system", header: "System", width: 180, renderCell: (row) => String(row.label) },
+        { id: "kind", header: "Kind", width: 92, renderCell: (row) => textCell(row.kind.toUpperCase(), `badge kind-${row.kind}`) },
+        { id: "region", header: "Region", width: 76, renderCell: (row) => row.region },
+      ],
       renderEvent: (event) => String(event.title ?? event.id),
     });
     return () => handle.destroy();
-  }, [demoEvents, demoRows]);
+  }, [demoEvents, demoRows, onCellClick, onViewportChange, rowHeaderHidden, stackOverlaps, zoomWheelModifier]);
   return <div className="demo-framework-panel" data-testid="vanilla-preview" ref={ref} />;
 }
 
@@ -65,7 +83,7 @@ function App() {
     { id: "region", header: "Region", width: 76, renderCell: (row: DemoRow) => row.region },
   ], []);
   const renderEvent = useCallback((event: TimelineEvent) => <span>{event.title}</span>, []);
-  const onCellClick = useCallback((cell: TimelineCellClick<DemoRow, TimelineEvent>) => {
+  const onCellClick = useCallback((cell: { event?: TimelineEvent; row: DemoRow; timeMs: number }) => {
     const kind = cell.event ? `event ${cell.event.id}` : "empty cell";
     setLastClick(`${kind} · ${cell.row.id} · ${fmt.format(cell.timeMs)}`);
   }, [fmt]);
@@ -129,7 +147,7 @@ function App() {
         <output aria-live="polite" className="demo-viewport" data-testid="cell-click-readout">{lastClick}</output>
         <p className="demo-hints">Keyboard: focus the grid, arrows pan, PageUp/PageDown page rows, +/- zoom. Drag or focus the left divider to resize columns.</p>
       </header>
-      {framework === "vanilla" ? <VanillaPreview demoEvents={demoEvents} demoRows={demoRows} /> : renderedTimeline}
+      {framework === "vanilla" ? <VanillaPreview demoEvents={demoEvents} demoRows={demoRows} onCellClick={onCellClick} onViewportChange={setViewport} rowHeaderHidden={!showColumns} stackOverlaps={stackOverlaps} zoomWheelModifier={zoomModifier} /> : renderedTimeline}
     </main>
   );
 }

@@ -1,20 +1,31 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createVirtualTimelineGrid } from "../../src/vanilla";
 
+const initialStartMs = Date.UTC(2026, 0, 1, 0, 0, 0);
 const rows = [
-  { id: "row-1", label: "Worker 1" },
-  { id: "row-2", label: "Worker 2" },
+  { id: "row-1", label: "Worker 1", height: 42, kind: "api" },
+  { id: "row-2", label: "Worker 2", height: 44, kind: "db" },
 ];
 
-const initialStartMs = Date.UTC(2026, 0, 1, 0, 0, 0);
+function sizedContainer() {
+  const container = document.createElement("div");
+  document.body.append(container);
+  return container;
+}
+
+function sizeScroll(container: HTMLElement) {
+  const scroll = container.querySelector(".vtg__body-scroll") as HTMLElement;
+  Object.defineProperty(scroll, "clientWidth", { configurable: true, value: 800 });
+  Object.defineProperty(scroll, "clientHeight", { configurable: true, value: 300 });
+  scroll.getBoundingClientRect = () => ({ left: 0, top: 0, right: 800, bottom: 300, width: 800, height: 300, x: 0, y: 0, toJSON: () => ({}) });
+  return scroll;
+}
 
 describe("vanilla timeline adapter", () => {
   it("mounts, updates, and destroys without leaving DOM behind", () => {
-    const container = document.createElement("div");
-    document.body.append(container);
-
+    const container = sizedContainer();
     const handle = createVirtualTimelineGrid(container, {
       rows,
       events: [{ id: "event-1", rowId: "row-1", startMs: initialStartMs, endMs: initialStartMs + 60_000, title: "Deploy" }],
@@ -38,6 +49,56 @@ describe("vanilla timeline adapter", () => {
 
     handle.destroy();
     expect(container.childElementCount).toBe(0);
+    container.remove();
+  });
+
+  it("matches React adapter features for columns, variable rows, stacked events, clicks, zoom, viewport, and theme", () => {
+    const container = sizedContainer();
+    const onCellClick = vi.fn();
+    const onEventClick = vi.fn();
+    const onViewportChange = vi.fn();
+    const handle = createVirtualTimelineGrid(container, {
+      rows,
+      events: [
+        { id: "event-a", rowId: "row-1", startMs: initialStartMs, endMs: initialStartMs + 60 * 60_000, title: "A", color: "red" },
+        { id: "event-b", rowId: "row-1", startMs: initialStartMs + 10 * 60_000, endMs: initialStartMs + 70 * 60_000, title: "B" },
+      ],
+      initialStartMs,
+      initialPxPerMs: 0.001,
+      rowHeight: (row) => row.height ?? 42,
+      eventStacking: "stack",
+      rowColumns: [
+        { id: "system", header: "System", width: 2, renderCell: (row) => String(row.label) },
+        { id: "kind", header: "Kind", width: 1, renderCell: (row) => String(row.kind) },
+      ],
+      theme: { event: "rgb(1, 2, 3)", radius: "18px" },
+      onCellClick,
+      onEventClick,
+      onViewportChange,
+    });
+    const scroll = sizeScroll(container);
+    handle.update({});
+
+    expect(container.querySelector(".vtg__corner")?.textContent).toContain("System");
+    expect(container.querySelector(".vtg__corner")?.textContent).toContain("Kind");
+    expect((handle.element as HTMLElement).style.getPropertyValue("--vtg-event")).toBe("rgb(1, 2, 3)");
+    const rowHeight = Number.parseFloat((container.querySelector(".vtg__row") as HTMLElement).style.height);
+    expect(rowHeight).toBeGreaterThan(42);
+    const tops = [...container.querySelectorAll(".vtg__event")].map((event) => Number.parseFloat((event as HTMLElement).style.top));
+    expect(new Set(tops).size).toBeGreaterThan(1);
+
+    (container.querySelector(".vtg__event") as HTMLElement).dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 5, clientY: 5 }));
+    expect(onEventClick).toHaveBeenCalledWith(expect.objectContaining({ id: "event-a" }), expect.any(MouseEvent));
+
+    scroll.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 40, clientY: 20 }));
+    expect(onCellClick).toHaveBeenCalledWith(expect.objectContaining({ row: rows[0], rowIndex: 0, event: expect.objectContaining({ id: "event-a" }) }));
+
+    const beforeLeft = scroll.scrollLeft;
+    scroll.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -120, clientX: 200 }));
+    expect(scroll.scrollLeft).not.toBe(beforeLeft);
+    expect(onViewportChange).toHaveBeenCalled();
+
+    handle.destroy();
     container.remove();
   });
 });
