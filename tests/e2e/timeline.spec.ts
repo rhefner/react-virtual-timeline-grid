@@ -238,7 +238,23 @@ test("framework toggle, cell clicks, and stacked overlap lanes render", async ({
   expect(Math.max(...rowHeights)).toBeGreaterThan(42);
 
   await page.getByLabel("Framework view").selectOption("chakra");
+  await expect(page.getByLabel("Framework view")).toHaveValue("chakra");
   await expect(page.locator(".vtg")).toBeVisible();
   await page.getByLabel("Framework view").selectOption("vanilla");
   await expect(page.getByTestId("vanilla-preview").locator(".vtg")).toBeVisible();
+  const beforeHeaders = await page.locator("[data-testid='vanilla-preview'] .vtg__row-header").evaluateAll((headers) => headers.slice(0, 3).map((header) => header.textContent));
+  await page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll").evaluate((scroll) => {
+    scroll.scrollTop = 5_000;
+    scroll.dispatchEvent(new Event("scroll", { bubbles: true }));
+  });
+  await expect.poll(async () => page.locator("[data-testid='vanilla-preview'] .vtg__row-header").evaluateAll((headers) => headers.slice(0, 3).map((header) => header.textContent))).not.toEqual(beforeHeaders);
+  const visibleHeaderCount = await page.locator("[data-testid='vanilla-preview'] .vtg__row-header").evaluateAll((headers) => {
+    const pane = document.querySelector("[data-testid='vanilla-preview'] .vtg__row-header-pane") as HTMLElement;
+    const paneRect = pane.getBoundingClientRect();
+    return headers.filter((header) => {
+      const rect = header.getBoundingClientRect();
+      return rect.bottom > paneRect.top && rect.top < paneRect.bottom && (header.textContent ?? "").trim().length > 0;
+    }).length;
+  });
+  expect(visibleHeaderCount).toBeGreaterThan(3);
 });

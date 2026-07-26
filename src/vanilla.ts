@@ -46,6 +46,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   const scroll = root.querySelector(".vtg__body-scroll") as HTMLElement;
   const spacer = root.querySelector(".vtg__spacer") as HTMLElement;
   const canvas = root.querySelector(".vtg__canvas") as HTMLElement;
+  rowPane.style.overflow = "hidden";
   scroll.scrollLeft = INITIAL_SCROLL_LEFT;
 
   function render() {
@@ -79,15 +80,16 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
       headerInner.append(tickEl);
     }
     visible.rows.forEach((row, i) => {
+      const rowTop = (visible.firstRow + i) * rowHeight;
       const rowHeader = document.createElement("div");
       rowHeader.className = "vtg__row-header";
-      rowHeader.style.top = `${(visible.firstRow + i) * rowHeight}px`;
+      rowHeader.style.top = `${rowTop - scrollTop}px`;
       rowHeader.style.height = `${rowHeight}px`;
       appendContent(rowHeader, opts.renderRowHeader ? opts.renderRowHeader(row) : String(row.label ?? row.id));
       rowInner.append(rowHeader);
       const rowEl = document.createElement("div");
       rowEl.className = "vtg__row";
-      rowEl.style.top = rowHeader.style.top;
+      rowEl.style.top = `${rowTop}px`;
       rowEl.style.height = rowHeader.style.height;
       canvas.append(rowEl);
     });
@@ -103,7 +105,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     }
   }
 
-  const onScroll = () => { scrollTop = scroll.scrollTop; scrollLeft = scroll.scrollLeft; rowPane.scrollTop = scrollTop; header.scrollLeft = scrollLeft; render(); };
+  const onScroll = () => { scrollTop = scroll.scrollTop; scrollLeft = scroll.scrollLeft; rowPane.scrollTop = 0; header.scrollLeft = scrollLeft; render(); };
   scroll.addEventListener("scroll", onScroll);
   render();
 

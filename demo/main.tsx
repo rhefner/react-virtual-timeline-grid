@@ -1,3 +1,4 @@
+import { Box, ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { VirtualTimeline, type TimelineCellClick, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey } from "../src";
@@ -89,16 +90,17 @@ function App() {
       renderEvent={renderEvent}
     />
   );
+  const renderedTimeline = framework === "chakra" ? <ChakraProvider value={defaultSystem}><Box bg="gray.950" borderColor="cyan.700" borderRadius="2xl" borderWidth="1px" p="2">{timeline}</Box></ChakraProvider> : timeline;
   return (
     <main>
       <header>
         <h1>react-virtual-timeline-grid</h1>
-        <p>Framework-agnostic core + React/Chakra-style and vanilla adapters. Click cells/events, stack overlaps into lanes, drag/keyboard-resize left columns, and zoom with wheel/touch.</p>
+        <p>Framework-agnostic core + real React, Chakra UI, and vanilla adapter demos. Click cells/events, stack overlaps into lanes, drag/keyboard-resize left columns, and zoom with wheel/touch.</p>
         <label className="demo-control">
           Framework view
           <select value={framework} onChange={(event) => setFramework(event.target.value as FrameworkMode)}>
             <option value="react">React adapter</option>
-            <option value="chakra">Chakra-themed React</option>
+            <option value="chakra">Chakra UI demo</option>
             <option value="vanilla">Vanilla/static JS adapter</option>
           </select>
         </label>
@@ -125,7 +127,7 @@ function App() {
         <output aria-live="polite" className="demo-viewport" data-testid="cell-click-readout">{lastClick}</output>
         <p className="demo-hints">Keyboard: focus the grid, arrows pan, PageUp/PageDown page rows, +/- zoom. Drag or focus the left divider to resize columns.</p>
       </header>
-      {framework === "vanilla" ? <VanillaPreview demoEvents={demoEvents} demoRows={demoRows} /> : timeline}
+      {framework === "vanilla" ? <VanillaPreview demoEvents={demoEvents} demoRows={demoRows} /> : renderedTimeline}
     </main>
   );
 }
