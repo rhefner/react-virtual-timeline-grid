@@ -334,14 +334,14 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     const node = scrollRef.current;
     if (!node) return;
     node.addEventListener("pointerdown", onTouchPointerDown);
-    node.addEventListener("pointermove", onTouchPointerMove);
-    node.addEventListener("pointerup", onTouchPointerEnd);
-    node.addEventListener("pointercancel", onTouchPointerEnd);
+    window.addEventListener("pointermove", onTouchPointerMove, { passive: false });
+    window.addEventListener("pointerup", onTouchPointerEnd);
+    window.addEventListener("pointercancel", onTouchPointerEnd);
     return () => {
       node.removeEventListener("pointerdown", onTouchPointerDown);
-      node.removeEventListener("pointermove", onTouchPointerMove);
-      node.removeEventListener("pointerup", onTouchPointerEnd);
-      node.removeEventListener("pointercancel", onTouchPointerEnd);
+      window.removeEventListener("pointermove", onTouchPointerMove);
+      window.removeEventListener("pointerup", onTouchPointerEnd);
+      window.removeEventListener("pointercancel", onTouchPointerEnd);
       node.style.touchAction = "pan-x pan-y";
     };
   }, [onTouchPointerDown, onTouchPointerEnd, onTouchPointerMove, scrollRef]);

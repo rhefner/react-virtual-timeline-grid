@@ -214,13 +214,13 @@ test("touch pinch zoom increases event width", async ({ page, isMobile }) => {
   await page.evaluate(() => {
     const el = document.querySelector(".vtg__body-scroll") as HTMLElement;
     const rect = el.getBoundingClientRect();
-    const dispatch = (type: string, id: number, x: number, y: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: "touch", clientX: rect.left + x, clientY: rect.top + y }));
+    const dispatch = (type: string, id: number, x: number, y: number, target: EventTarget = el) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: "touch", clientX: rect.left + x, clientY: rect.top + y }));
     dispatch("pointerdown", 1, 180, 220);
     dispatch("pointerdown", 2, 260, 220);
-    dispatch("pointermove", 1, 120, 220);
-    dispatch("pointermove", 2, 320, 220);
-    dispatch("pointerup", 1, 120, 220);
-    dispatch("pointerup", 2, 320, 220);
+    dispatch("pointermove", 1, 120, 220, window);
+    dispatch("pointermove", 2, 320, 220, window);
+    dispatch("pointerup", 1, 120, 220, window);
+    dispatch("pointerup", 2, 320, 220, window);
   });
   await expect.poll(async () => (await page.locator(".vtg__event").first().boundingBox())?.width ?? 0).toBeGreaterThan(before!.width);
 });
