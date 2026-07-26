@@ -363,14 +363,14 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
         {!rowHeaderHidden && rowHeaderResizable ? <div aria-controls={rowHeaderPaneId} aria-label="Resize row header" aria-orientation="vertical" aria-valuemax={rowHeaderMaxWidth} aria-valuemin={rowHeaderMinWidth} aria-valuenow={Math.round(effectiveRowHeaderWidth)} className="vtg__row-resizer" role="separator" tabIndex={0} onKeyDown={onResizeKeyDown} onPointerDown={startResize} /> : null}
       </div>
       <div aria-colcount={1} aria-describedby={instructionsId} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -" aria-label="Timeline viewport" aria-rowcount={rows.length} aria-roledescription="timeline" className="vtg__body-scroll" onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
-        <div className="vtg__spacer" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
-          <div className="vtg__canvas" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
+        <div className="vtg__spacer" role="presentation" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
+          <div className="vtg__canvas" role="presentation" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
             {rows.length === 0 ? <div aria-live="polite" className="vtg__empty">{emptyContent}</div> : null}
             {visibleRows.map((row, i) => {
               const rowIndex = firstRow + i;
               return <div aria-labelledby={rowHeaderHidden ? undefined : `vtg-row-header-${row.id}`} aria-rowindex={rowIndex + 1} className={["vtg__row", row.className].filter(Boolean).join(" ")} key={row.id} role="row" style={{ top: rowIndex * rowHeight, height: rowHeight }}>{(visibleEventsByRow.get(row.id) ?? []).map((event) => <EventItem event={event} initialStartMs={initialStartMs} key={event.id} pxPerMs={pxPerMs} renderEvent={renderEvent} rowHeight={rowHeight} rowIndex={rowIndex} rowRelative />)}</div>;
             })}
-            {ticks.map((tick) => <div className={["vtg__tick", tick.major && "vtg__tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: totalHeight }} />)}
+            {ticks.map((tick) => <div aria-hidden="true" className={["vtg__tick", tick.major && "vtg__tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: totalHeight }} />)}
           </div>
         </div>
       </div>
