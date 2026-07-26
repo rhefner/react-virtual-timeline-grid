@@ -30,6 +30,12 @@ describe("vanilla timeline adapter", () => {
 
     expect(container.querySelector(".vtg__event")?.textContent).toBe("Backup");
 
+    handle.update({ initialPxPerMs: undefined, rowHeight: undefined });
+
+    const eventLeft = (container.querySelector(".vtg__event") as HTMLElement | null)?.style.left;
+    expect(eventLeft).toBeTruthy();
+    expect(eventLeft).not.toContain("NaN");
+
     handle.destroy();
     expect(container.childElementCount).toBe(0);
     container.remove();

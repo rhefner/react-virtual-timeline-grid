@@ -51,8 +51,8 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   function render() {
     const width = scroll.clientWidth || 1;
     const height = scroll.clientHeight || 1;
-    const pxPerMs = opts.initialPxPerMs!;
-    const rowHeight = opts.rowHeight!;
+    const pxPerMs = opts.initialPxPerMs ?? 0.00012;
+    const rowHeight = opts.rowHeight ?? 42;
     const totalHeight = Math.max(opts.rows.length * rowHeight, height + 1);
     spacer.style.width = canvas.style.width = `${HORIZONTAL_SPACE}px`;
     spacer.style.height = canvas.style.height = `${totalHeight}px`;

@@ -25,12 +25,14 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.js"
     },
     "./vanilla": {
       "types": "./dist/vanilla.d.ts",
       "import": "./dist/vanilla.js",
-      "require": "./dist/vanilla.cjs"
+      "require": "./dist/vanilla.cjs",
+      "default": "./dist/vanilla.js"
     },
     "./styles.css": "./dist/react-virtual-timeline-grid.css"
   },
