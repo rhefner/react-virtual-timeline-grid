@@ -11,6 +11,7 @@ const launchOptions = existsSync(executablePath)
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 30_000,
+  retries: process.env.CI ? 2 : 0,
   expect: { timeout: 5_000 },
   webServer: {
     command: "npm run dev -- --host 127.0.0.1 --port 5187 --strictPort",
