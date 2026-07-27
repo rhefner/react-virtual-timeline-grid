@@ -342,7 +342,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
           <div className="vtg__row-header-layer" ref={rowHeaderInnerRef} style={{ height: totalHeight, position: "relative" }}>
             {visibleRows.map((row) => {
               const rowLayout = rowLayouts.rowLayoutById.get(row.id)!;
-              return <div className={["vtg__row-header", row.className].filter(Boolean).join(" ")} id={`vtg-row-header-${row.id}`} key={row.id} role="row" style={{ top: rowLayout.top, height: rowLayout.height }}>{columns.map((column) => <div className="vtg__row-cell" key={column.id} role="rowheader" style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.renderCell ? column.renderCell(row) : row.label}</div>)}</div>;
+              return <div className={["vtg__row-header", row.className].filter(Boolean).join(" ")} id={`vtg-row-header-${row.id}`} key={row.id} role="row" style={{ top: rowLayout.top, height: rowLayout.height }}>{columns.map((column, columnIndex) => <div aria-colindex={columnIndex + 1} className="vtg__row-cell" key={column.id} role={columnIndex === 0 ? "rowheader" : "gridcell"} style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.renderCell ? column.renderCell(row) : row.label}</div>)}</div>;
             })}
           </div>
         </div>

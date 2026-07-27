@@ -13,6 +13,8 @@ test("renders rows/events and custom left columns", async ({ page }) => {
   await expect(page.locator(".vtg__column-header", { hasText: "System" })).toBeVisible();
   await expect(page.locator(".vtg__column-header", { hasText: "System" })).toHaveAttribute("role", "columnheader");
   await expect(page.locator(".vtg__row-cell").first()).toHaveAttribute("role", "rowheader");
+  await expect(page.locator(".vtg__row-cell").nth(1)).toHaveAttribute("role", "gridcell");
+  await expect(page.locator(".vtg__row-cell").nth(1)).toHaveAttribute("aria-colindex", "2");
   await expect(page.locator(".vtg__event").first()).toBeVisible();
   await expect(page.getByRole("region", { name: "Timeline viewport" })).toHaveAttribute("aria-roledescription", "timeline");
   await expect(page.locator(".vtg__event").first()).not.toHaveAttribute("aria-rowindex");

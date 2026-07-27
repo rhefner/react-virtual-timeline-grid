@@ -220,14 +220,15 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
       if (opts.renderRowHeader) appendContent(rowHeader, opts.renderRowHeader(row));
       else {
         rowHeader.style.display = "flex";
-        for (const column of columns) {
+        columns.forEach((column, columnIndex) => {
           const cell = document.createElement("div");
           cell.className = "vtg__row-cell";
-          cell.setAttribute("role", "rowheader");
+          cell.setAttribute("role", columnIndex === 0 ? "rowheader" : "gridcell");
+          cell.setAttribute("aria-colindex", String(columnIndex + 1));
           cell.style.width = `${column.width ?? 120}px`;
           appendContent(cell, column.renderCell ? column.renderCell(row) : String(row.label ?? row.id));
           rowHeader.append(cell);
-        }
+        });
       }
       rowInner.append(rowHeader);
       const rowEl = document.createElement("div");
