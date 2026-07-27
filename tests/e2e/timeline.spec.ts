@@ -26,6 +26,7 @@ test("announces empty state without rendering event cells", async ({ page }) => 
   await page.goto("/?empty=1");
   const grid = page.getByRole("grid", { name: "Timeline viewport" });
   await expect(grid).toHaveAttribute("aria-rowcount", "0");
+  await expect(page.locator(".vtg__empty")).toHaveAttribute("role", "status");
   await expect(page.locator(".vtg__empty")).toContainText("No timeline rows match the current demo view.");
   await expect(page.locator(".vtg__event")).toHaveCount(0);
 });

@@ -350,7 +350,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       <div aria-colcount={1} aria-describedby={instructionsId} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -" aria-label="Timeline viewport" aria-rowcount={rows.length} aria-roledescription="timeline" className="vtg__body-scroll" onClick={onBodyClick} onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
         <div className="vtg__spacer" role="presentation" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
           <div className="vtg__canvas" role="presentation" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
-            {rows.length === 0 ? <div aria-live="polite" className="vtg__empty">{emptyContent}</div> : null}
+            {rows.length === 0 ? <div aria-live="polite" className="vtg__empty" role="status">{emptyContent}</div> : null}
             {visibleRows.map((row) => {
               const rowIndex = rows.findIndex((candidate) => candidate.id === row.id);
               const rowLayout = rowLayouts.rowLayoutById.get(row.id)!;

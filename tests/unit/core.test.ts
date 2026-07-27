@@ -33,6 +33,16 @@ describe("framework-agnostic timeline core", () => {
     expect(before.startMs + 250).toBe(after.startMs + 125);
   });
 
+  it("clamps requested zoom while preserving the anchor time", () => {
+    const maxZoom = getZoomedViewport({ initialStartMs: 0, scrollLeft: 1_100, originScrollLeft: 1_000, anchorX: 75, oldPxPerMs: 1, nextPxPerMs: 100, minPxPerMs: 0.5, maxPxPerMs: 4 });
+    expect(maxZoom.pxPerMs).toBe(4);
+    expect(maxZoom.scrollLeft).toBe(1_625);
+
+    const minZoom = getZoomedViewport({ initialStartMs: 0, scrollLeft: 1_100, originScrollLeft: 1_000, anchorX: 75, oldPxPerMs: 1, nextPxPerMs: 0.01, minPxPerMs: 0.5, maxPxPerMs: 4 });
+    expect(minZoom.pxPerMs).toBe(0.5);
+    expect(minZoom.scrollLeft).toBe(1_012.5);
+  });
+
   it("filters events by row and time", () => {
     const rowIndexById = new Map(rows.map((row, index) => [row.id, index]));
     const visible = getVisibleEvents([
