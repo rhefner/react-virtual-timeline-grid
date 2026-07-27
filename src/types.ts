@@ -35,6 +35,7 @@ export interface TimelineViewport {
   endMs: number;
   pxPerMs: number;
   scrollTop: number;
+  scrollLeft?: number;
 }
 
 export interface TimelineRowColumn<Row extends TimelineRow = TimelineRow> {

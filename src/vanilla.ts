@@ -160,10 +160,10 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   }
 
   function emitViewport(range: { startMs: number; endMs: number }) {
-    const key = `${Math.round(range.startMs)}:${Math.round(range.endMs)}:${pxPerMs}:${Math.round(scrollTop)}`;
+    const key = `${Math.round(range.startMs)}:${Math.round(range.endMs)}:${pxPerMs}:${Math.round(scrollTop)}:${Math.round(scroll.scrollLeft)}`;
     if (lastViewportKey === key) return;
     lastViewportKey = key;
-    opts.onViewportChange?.({ startMs: range.startMs, endMs: range.endMs, pxPerMs, scrollTop });
+    opts.onViewportChange?.({ startMs: range.startMs, endMs: range.endMs, pxPerMs, scrollTop, scrollLeft: scroll.scrollLeft });
   }
 
   function render() {

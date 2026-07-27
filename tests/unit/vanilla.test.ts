@@ -204,6 +204,7 @@ describe("vanilla timeline adapter", () => {
     scroll.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -120, clientX: 200 }));
     expect(scroll.scrollLeft).not.toBe(beforeLeft);
     expect(onViewportChange).toHaveBeenCalled();
+    expect(onViewportChange).toHaveBeenLastCalledWith(expect.objectContaining({ scrollLeft: scroll.scrollLeft }));
 
     handle.destroy();
     container.remove();

@@ -142,7 +142,7 @@ function App() {
           <input checked={stackOverlaps} onChange={(event) => setStackOverlaps(event.target.checked)} type="checkbox" /> stack overlapping events
         </label>
         <output aria-live="polite" className="demo-viewport" data-testid="viewport-readout">
-          {viewport ? `visible ${fmt.format(viewport.startMs)}–${fmt.format(viewport.endMs)} · zoom ${viewport.pxPerMs.toExponential(2)} · row ${Math.floor(viewport.scrollTop / 42)}` : "visible window pending"}
+          {viewport ? `visible ${fmt.format(viewport.startMs)}–${fmt.format(viewport.endMs)} · zoom ${viewport.pxPerMs.toExponential(2)} · row ${Math.floor(viewport.scrollTop / 42)} · x ${Math.round(viewport.scrollLeft ?? 0)}px` : "visible window pending"}
         </output>
         <output aria-live="polite" className="demo-viewport" data-testid="cell-click-readout">{lastClick}</output>
         <p className="demo-hints">Keyboard: focus the grid, arrows pan, PageUp/PageDown page rows, +/- zoom. Drag or focus the left divider to resize columns.</p>

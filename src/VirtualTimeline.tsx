@@ -140,6 +140,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
       endMs: initialStartMs + (left - INITIAL_SCROLL_LEFT + Math.max(1, node.clientWidth)) / nextPxPerMs,
       pxPerMs: nextPxPerMs,
       scrollTop: top,
+      scrollLeft: left,
     });
   }, [applyHeaderTransforms, emitViewport, initialStartMs, pxPerMs, scrollRef]);
   const onScroll = useCallback(() => {
