@@ -12,8 +12,7 @@
     "dist"
   ],
   "sideEffects": [
-    "**/*.css",
-    "./dist/*.css"
+    "**/*.css"
   ],
   "engines": {
     "node": ">=20.19.0"
@@ -25,14 +24,23 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.js"
+    },
+    "./chakra": {
+      "types": "./dist/chakra.d.ts",
+      "import": "./dist/chakra.js",
+      "require": "./dist/chakra.cjs",
+      "default": "./dist/chakra.js"
     },
     "./vanilla": {
       "types": "./dist/vanilla.d.ts",
       "import": "./dist/vanilla.js",
-      "require": "./dist/vanilla.cjs"
+      "require": "./dist/vanilla.cjs",
+      "default": "./dist/vanilla.js"
     },
-    "./styles.css": "./dist/react-virtual-timeline-grid.css"
+    "./styles.css": "./dist/react-virtual-timeline-grid.css",
+    "./package.json": "./package.json"
   },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -40,24 +48,42 @@
     "test:e2e": "playwright test",
     "test:perf": "playwright test tests/e2e/performance.spec.ts",
     "test:all": "npm run typecheck && npm run test && npm run build && npm run check:pack && npm run test:e2e",
-    "check:pack": "test -f dist/index.d.ts && test -f dist/vanilla.d.ts && test -f dist/react-virtual-timeline-grid.css && npm pack --dry-run --json > /tmp/react-virtual-timeline-grid-pack.json",
+    "check:pack": "test -f dist/index.js && test -f dist/index.cjs && test -f dist/index.d.ts && test -f dist/chakra.js && test -f dist/chakra.cjs && test -f dist/chakra.d.ts && test -f dist/vanilla.js && test -f dist/vanilla.cjs && test -f dist/vanilla.d.ts && test -f dist/react-virtual-timeline-grid.css && npm pack --dry-run --json > /tmp/react-virtual-timeline-grid-pack.json && node scripts/validate-pack.mjs",
     "typecheck": "tsc --noEmit",
     "build": "vite build && tsc -p tsconfig.build.json",
     "preview": "vite preview --host 0.0.0.0"
   },
   "peerDependencies": {
+    "@chakra-ui/react": ">=3.36.1",
+    "@emotion/react": ">=11.14.0",
     "react": ">=18.3.0 || >=19.0.0",
     "react-dom": ">=18.3.0 || >=19.0.0"
   },
+  "peerDependencyMeta": {
+    "@chakra-ui/react": {
+      "optional": true
+    },
+    "@emotion/react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@chakra-ui/react": "^3.36.1",
+    "@emotion/react": "^11.14.0",
     "@playwright/test": "^1.62.0",
+    "@radix-ui/themes": "^3.3.0",
     "@types/node": "^26.1.1",
     "@types/react": "^19.2.3",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
     "jsdom": "^29.1.1",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
+    "solid-js": "^1.9.14",
+    "tailwind-merge": "^3.6.0",
+    "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
     "vite": "^8.0.3",
     "vitest": "^4.1.10"

@@ -8,13 +8,14 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(__dirname, "src/index.ts"),
+        chakra: resolve(__dirname, "src/chakra.ts"),
         vanilla: resolve(__dirname, "src/vanilla.ts"),
       },
       formats: ["es", "cjs"],
       fileName: (format, entryName) => `${entryName}.${format === "es" ? "js" : "cjs"}`,
     },
     rollupOptions: {
-      external: ["react", "react-dom", "react/jsx-runtime"],
+      external: ["@chakra-ui/react", "@emotion/react", "react", "react-dom", "react/jsx-runtime"],
     },
   },
 });

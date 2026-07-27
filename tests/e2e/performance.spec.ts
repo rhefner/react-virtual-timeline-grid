@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
 
 test("large demo stays within render budget", async ({ page }) => {
-  const marks: number[] = [];
-  page.on("console", (msg) => {
-    const text = msg.text();
-    if (text.startsWith("vtg-perf:")) marks.push(Number(text.slice("vtg-perf:".length)));
-  });
   const started = Date.now();
   await page.goto("/");
   await page.locator(".vtg__event").first().waitFor();
@@ -16,8 +11,14 @@ test("large demo stays within render budget", async ({ page }) => {
   expect(initialMs).toBeLessThan(5_000);
 
   const body = page.locator(".vtg__body-scroll");
-  const scrollStarted = Date.now();
-  for (let i = 0; i < 8; i++) await body.evaluate((el) => { el.scrollTop += 750; el.dispatchEvent(new Event("scroll", { bubbles: true })); });
-  await page.waitForTimeout(100);
-  expect(Date.now() - scrollStarted).toBeLessThan(2_000);
+  const scrollDuration = await body.evaluate((el) => {
+    const scrollStarted = performance.now();
+    for (let i = 0; i < 8; i++) {
+      el.scrollTop += 750;
+      el.dispatchEvent(new Event("scroll", { bubbles: true }));
+    }
+    return performance.now() - scrollStarted;
+  });
+  await expect.poll(async () => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(5_000);
+  expect(scrollDuration).toBeLessThan(200);
 });

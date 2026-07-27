@@ -18,7 +18,7 @@ Built for:
 - customizable/resizable/hideable left-side columns
 - render props for React/Chakra UI integration
 - static JS/Vite/Solid-friendly core APIs
-- React 18/19 compatible and SSR safe
+- React 18/19 compatible; core math utilities are SSR safe, while UI adapters (`VirtualTimeline` and `createVirtualTimelineGrid`) are client-side renderers
 
 ## Status
 
@@ -155,6 +155,7 @@ Current harness covers:
 - hide and resize left columns
 - keyboard-accessible row header resize
 - keyboard pan and zoom
+- `onViewportChange` demo/readout updates
 - mobile/touch pinch zoom
 - package declaration/CSS publishability
 - large-demo render budget and virtualization bounds
@@ -164,5 +165,5 @@ Current harness covers:
 ```bash
 npm install
 npm run test:all
-npm run dev -- --host 0.0.0.0 --port 5177 --strictPort
+npm run dev -- --host 0.0.0.0 --port 5179 --strictPort
 ```
