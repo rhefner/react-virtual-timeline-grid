@@ -167,6 +167,16 @@ export function getEventLayout(event: CoreTimelineEvent, rowIndex: number, initi
   };
 }
 
+export function getOverlayEventLayout(event: CoreTimelineEvent, rowLayout: TimelineRowLayout, initialStartMs: number, originScrollLeft: number, pxPerMs: number, eventHeight = 24) {
+  const height = Math.min(Math.max(18, eventHeight), Math.max(18, rowLayout.height - 12));
+  return {
+    left: originScrollLeft + (event.startMs - initialStartMs) * pxPerMs,
+    top: rowLayout.top + Math.max(3, (rowLayout.height - height) / 2),
+    width: Math.max(3, (event.endMs - event.startMs) * pxPerMs),
+    height,
+  };
+}
+
 export function getStackedEventLayout(event: CoreTimelineEvent, rowLayout: TimelineRowLayout, laneLayout: TimelineEventLaneLayout | undefined, initialStartMs: number, originScrollLeft: number, pxPerMs: number, eventLaneHeight: number, eventLaneGap: number) {
   const lane = laneLayout?.lane ?? 0;
   return {

@@ -2,7 +2,7 @@
 
 import { forwardRef, memo, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type Ref, type RefObject, type PointerEvent as ReactPointerEvent } from "react";
 import "./VirtualTimeline.css";
-import { buildRowLayouts, clamp, getEventLayout, getStackedEventLayout, getVisibleEventsForRows, getVisibleRowsByLayout, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "./core";
+import { buildRowLayouts, clamp, getOverlayEventLayout, getStackedEventLayout, getVisibleEventsForRows, getVisibleRowsByLayout, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "./core";
 import { makeTicks } from "./timeMath";
 import type { TimelineEvent, TimelineRow, TimelineRowColumn, TimelineThemeTokens, TimelineViewport, TimelineZoomModifierKey, TimelineZoomModifierPredicate, VirtualTimelineHandle, VirtualTimelineProps } from "./types";
 
@@ -401,8 +401,8 @@ function VirtualTimelineBase<Row extends TimelineRow = TimelineRow, Event extend
               const rowIndex = rows.findIndex((candidate) => candidate.id === row.id);
               const rowLayout = rowLayouts.rowLayoutById.get(row.id)!;
               return <div aria-labelledby={rowHeaderHidden ? undefined : `vtg-row-header-${row.id}`} aria-rowindex={rowIndex + 1} className={["vtg__row", row.className].filter(Boolean).join(" ")} key={row.id} role="row" style={{ top: rowLayout.top, height: rowLayout.height }}>{(visibleEventsByRow.get(row.id) ?? []).map((event) => {
-                const layout = eventStacking === "stack" ? getStackedEventLayout(event, rowLayout, rowLayouts.eventLaneById.get(event.id), initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, eventLaneHeight, eventLaneGap) : getEventLayout(event, rowIndex, initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, rowLayout.height);
-                return <EventItem event={event} key={event.id} layout={eventStacking === "stack" ? { ...layout, top: layout.top - rowLayout.top } : { ...layout, top: 6 }} renderEvent={renderEvent} />;
+                const layout = eventStacking === "stack" ? getStackedEventLayout(event, rowLayout, rowLayouts.eventLaneById.get(event.id), initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, eventLaneHeight, eventLaneGap) : getOverlayEventLayout(event, rowLayout, initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, eventLaneHeight);
+                return <EventItem event={event} key={event.id} layout={eventStacking === "stack" ? { ...layout, top: layout.top - rowLayout.top } : { ...layout, top: layout.top - rowLayout.top }} renderEvent={renderEvent} />;
               })}</div>;
             })}
             {ticks.map((tick) => <div aria-hidden="true" className={["vtg__tick", tick.major && "vtg__tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: totalHeight }} />)}

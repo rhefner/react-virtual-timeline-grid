@@ -58,6 +58,21 @@ test("programmatic zoom buttons work across React, Chakra, and vanilla adapters"
   }
 });
 
+test("unstacked overlay keeps event bars equal height across variable rows", async ({ page, isMobile }) => {
+  test.skip(isMobile, "desktop viewport has enough visible variable-row event samples for overlay height regression coverage");
+  await page.goto("/");
+  await page.getByLabel("stack overlapping events").uncheck();
+  for (const mode of ["react", "chakra", "vanilla"] as const) {
+    await page.getByLabel("Framework view").selectOption(mode);
+    const body = mode === "vanilla" ? page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll") : page.locator(".vtg__body-scroll");
+    await body.evaluate((node) => { (node as HTMLElement).scrollTop = 1_650; node.dispatchEvent(new Event("scroll", { bubbles: true })); });
+    const events = mode === "vanilla" ? page.locator("[data-testid='vanilla-preview'] .vtg__event") : page.locator(".vtg__event");
+    await expect(events.first()).toBeVisible();
+    const heights = await events.evaluateAll((nodes) => nodes.slice(0, 12).map((node) => Math.round(node.getBoundingClientRect().height)));
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+  }
+});
+
 test("announces empty state without rendering event cells", async ({ page }) => {
   await page.goto("/?empty=1");
   const viewport = page.getByRole("region", { name: "Timeline viewport" });
@@ -339,7 +354,7 @@ test("framework toggle, cell clicks, and stacked overlap lanes render", async ({
   expect(visibleHeaderCount).toBeGreaterThanOrEqual(3);
 });
 
-test("overlay events fit variable-height rows", async ({ page }) => {
+test("overlay events use fixed lane height inside variable-height rows", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("stack overlapping events").uncheck();
   const firstRow = page.locator(".vtg__row").first();
@@ -347,6 +362,7 @@ test("overlay events fit variable-height rows", async ({ page }) => {
   const eventBox = await firstRow.locator(".vtg__event").first().boundingBox();
   expect(rowBox).not.toBeNull();
   expect(eventBox).not.toBeNull();
-  expect(eventBox!.height).toBeGreaterThanOrEqual(rowBox!.height - 13);
-  expect(eventBox!.height).toBeLessThanOrEqual(rowBox!.height - 11);
+  expect(Math.round(eventBox!.height)).toBe(24);
+  expect(eventBox!.y).toBeGreaterThan(rowBox!.y);
+  expect(eventBox!.y + eventBox!.height).toBeLessThan(rowBox!.y + rowBox!.height);
 });

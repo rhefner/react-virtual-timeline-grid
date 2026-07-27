@@ -1,5 +1,5 @@
 import "./VirtualTimeline.css";
-import { buildRowLayouts, getStackedEventLayout, getVisibleEventsForRows, getVisibleRowsByLayout, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "./core";
+import { buildRowLayouts, getOverlayEventLayout, getStackedEventLayout, getVisibleEventsForRows, getVisibleRowsByLayout, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "./core";
 import { makeTicks } from "./timeMath";
 import type { TimelineEvent, TimelineRow, TimelineThemeTokens, TimelineViewport, TimelineZoomModifierKey, TimelineZoomModifierPredicate, TimelineZoomOptions } from "./types";
 
@@ -260,12 +260,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
       if (!rowLayout) continue;
       const layout = opts.eventStacking === "stack"
         ? getStackedEventLayout(event, rowLayout, rowLayouts.eventLaneById.get(event.id), opts.initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, opts.eventLaneHeight ?? 24, opts.eventLaneGap ?? 4)
-        : {
-          left: INITIAL_SCROLL_LEFT + (event.startMs - opts.initialStartMs) * pxPerMs,
-          top: rowLayout.top + 6,
-          width: Math.max(3, (event.endMs - event.startMs) * pxPerMs),
-          height: Math.max(18, rowLayout.height - 12),
-        };
+        : getOverlayEventLayout(event, rowLayout, opts.initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, opts.eventLaneHeight ?? 24);
       const eventEl = document.createElement("button");
       eventEl.type = "button";
       eventEl.className = ["vtg__event", event.className].filter(Boolean).join(" ");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRowLayouts, clamp, getEventLayout, getStackedEventLayout, getVisibleEvents, getVisibleEventsForRows, getVisibleRows, getVisibleRowsByLayout, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "../../src/core";
+import { buildRowLayouts, clamp, getEventLayout, getOverlayEventLayout, getStackedEventLayout, getVisibleEvents, getVisibleEventsForRows, getVisibleRows, getVisibleRowsByLayout, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "../../src/core";
 
 const rows = Array.from({ length: 100 }, (_, index) => ({ id: `row-${index}` }));
 
@@ -70,6 +70,12 @@ describe("framework-agnostic timeline core", () => {
 
   it("lays out events in pixel space", () => {
     expect(getEventLayout({ id: "a", rowId: "row-1", startMs: 10, endMs: 20 }, 3, 0, 1_000, 2, 42)).toMatchObject({ left: 1_020, top: 132, width: 20, height: 30 });
+  });
+
+  it("keeps unstacked overlay event bars equal height across variable rows", () => {
+    const event = { id: "a", rowId: "row-1", startMs: 10, endMs: 20 };
+    expect(getOverlayEventLayout(event, { rowId: "row-1", top: 0, height: 42, laneCount: 1 }, 0, 1_000, 2, 24)).toMatchObject({ left: 1_020, top: 9, width: 20, height: 24 });
+    expect(getOverlayEventLayout(event, { rowId: "row-1", top: 42, height: 56, laneCount: 1 }, 0, 1_000, 2, 24)).toMatchObject({ left: 1_020, top: 58, width: 20, height: 24 });
   });
 
   it("builds variable row heights and lanes for overlapping events", () => {
