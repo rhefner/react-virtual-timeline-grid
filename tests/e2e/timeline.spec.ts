@@ -26,6 +26,21 @@ test("renders rows/events and custom left columns", async ({ page }) => {
   expect(await page.locator(".vtg__event").count()).toBeGreaterThan(0);
 });
 
+test("color mode toggle themes React, Chakra, and vanilla examples", async ({ page }) => {
+  await page.goto("/");
+  for (const mode of ["react", "chakra", "vanilla"] as const) {
+    await page.getByLabel("Framework view").selectOption(mode);
+    const root = mode === "vanilla" ? page.locator("[data-testid='vanilla-preview'] .vtg") : page.locator(".vtg").first();
+    await expect(root).toBeVisible();
+    const dark = await root.evaluate((node) => getComputedStyle(node).backgroundColor);
+    await page.getByLabel("Color mode").selectOption("light");
+    const light = await root.evaluate((node) => getComputedStyle(node).backgroundColor);
+    expect(light).not.toBe(dark);
+    await page.getByLabel("Color mode").selectOption("dark");
+    await expect.poll(async () => root.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(dark);
+  }
+});
+
 test("programmatic zoom buttons work across React, Chakra, and vanilla adapters", async ({ page }) => {
   await page.goto("/");
   for (const mode of ["react", "chakra", "vanilla"] as const) {
@@ -320,7 +335,7 @@ test("framework toggle, cell clicks, and stacked overlap lanes render", async ({
       return rect.bottom > paneRect.top && rect.top < paneRect.bottom && (header.textContent ?? "").trim().length > 0;
     }).length;
   });
-  expect(visibleHeaderCount).toBeGreaterThan(3);
+  expect(visibleHeaderCount).toBeGreaterThanOrEqual(3);
 });
 
 test("overlay events fit variable-height rows", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
+import { ChakraProvider, defaultSystem, Theme } from "@chakra-ui/react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ChakraTimeline, ChakraVirtualTimeline, VirtualTimeline, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey, type VirtualTimelineHandle } from "../src";
@@ -8,6 +8,7 @@ import "./style.css";
 
 type DemoRow = TimelineRow & { kind: "api" | "worker" | "db"; region: string };
 type FrameworkMode = "react" | "chakra" | "vanilla";
+type DemoColorMode = "dark" | "light";
 
 const now = Date.now();
 const kinds: DemoRow["kind"][] = ["api", "worker", "db"];
@@ -21,6 +22,33 @@ const rows: DemoRow[] = Array.from({ length: 10_000 }, (_, index) => ({
 }));
 
 const colors = ["#38bdf8", "#22c55e", "#f97316", "#a78bfa", "#ef4444"];
+
+function getDemoTimelineTheme(colorMode: DemoColorMode) {
+  return colorMode === "dark" ? {
+    bg: "#020617",
+    panel: "#0f172a",
+    line: "rgba(148, 163, 184, 0.22)",
+    lineStrong: "rgba(56, 189, 248, 0.52)",
+    text: "#e2e8f0",
+    muted: "#94a3b8",
+    event: "#0891b2",
+    eventText: "#ffffff",
+    radius: "12px",
+    font: "system-ui, sans-serif",
+  } : {
+    bg: "#f8fafc",
+    panel: "#ffffff",
+    line: "rgba(15, 23, 42, 0.16)",
+    lineStrong: "rgba(14, 116, 144, 0.46)",
+    text: "#0f172a",
+    muted: "#475569",
+    event: "#0891b2",
+    eventText: "#ffffff",
+    radius: "12px",
+    font: "system-ui, sans-serif",
+  };
+}
+
 const events: TimelineEvent[] = Array.from({ length: 80_000 }, (_, index) => {
   const row = index < 1_000 ? index % 40 : Math.floor((index * 37) % rows.length);
   const start = now + ((index * 23) % (36 * 60)) * 60_000 - 12 * 60 * 60_000;
@@ -28,7 +56,7 @@ const events: TimelineEvent[] = Array.from({ length: 80_000 }, (_, index) => {
   return { id: `event-${index}`, rowId: `system-${row}`, startMs: start, endMs: start + duration, title: `job-${index}`, color: colors[index % colors.length] };
 });
 
-function VanillaPreview({ demoEvents, demoRows, onCellClick, onHandleReady, rowHeaderHidden, stackOverlaps, zoomWheelModifier, onViewportChange }: { demoEvents: TimelineEvent[]; demoRows: DemoRow[]; onCellClick: (cell: VanillaTimelineCellClick<DemoRow, TimelineEvent>) => void; onHandleReady: (handle: VanillaTimelineHandle<DemoRow, TimelineEvent> | null) => void; rowHeaderHidden: boolean; stackOverlaps: boolean; zoomWheelModifier: TimelineZoomModifierKey; onViewportChange: (viewport: TimelineViewport) => void }) {
+function VanillaPreview({ demoEvents, demoRows, onCellClick, onHandleReady, rowHeaderHidden, stackOverlaps, theme, zoomWheelModifier, onViewportChange }: { demoEvents: TimelineEvent[]; demoRows: DemoRow[]; onCellClick: (cell: VanillaTimelineCellClick<DemoRow, TimelineEvent>) => void; onHandleReady: (handle: VanillaTimelineHandle<DemoRow, TimelineEvent> | null) => void; rowHeaderHidden: boolean; stackOverlaps: boolean; theme: ReturnType<typeof getDemoTimelineTheme>; zoomWheelModifier: TimelineZoomModifierKey; onViewportChange: (viewport: TimelineViewport) => void }) {
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!ref.current) return;
@@ -49,6 +77,7 @@ function VanillaPreview({ demoEvents, demoRows, onCellClick, onHandleReady, rowH
       eventLaneGap: 4,
       rowHeaderHidden,
       rowHeaderWidth: 348,
+      theme,
       zoomWheelModifier,
       onCellClick,
       onViewportChange,
@@ -64,7 +93,7 @@ function VanillaPreview({ demoEvents, demoRows, onCellClick, onHandleReady, rowH
       onHandleReady(null);
       handle.destroy();
     };
-  }, [demoEvents, demoRows, onCellClick, onHandleReady, onViewportChange, rowHeaderHidden, stackOverlaps, zoomWheelModifier]);
+  }, [demoEvents, demoRows, onCellClick, onHandleReady, onViewportChange, rowHeaderHidden, stackOverlaps, theme, zoomWheelModifier]);
   return <div className="demo-framework-panel" data-testid="vanilla-preview" ref={ref} />;
 }
 
@@ -76,6 +105,7 @@ function App() {
   const [showColumns, setShowColumns] = useState(() => demoParams.get("columns") !== "0");
   const [viewport, setViewport] = useState<TimelineViewport | null>(null);
   const [framework, setFramework] = useState<FrameworkMode>("react");
+  const [colorMode, setColorMode] = useState<DemoColorMode>("dark");
   const [stackOverlaps, setStackOverlaps] = useState(true);
   const [lastClick, setLastClick] = useState("click a row/time cell or event");
   const showEmptyState = demoParams.get("empty") === "1";
@@ -83,6 +113,7 @@ function App() {
   const demoRows = showEmptyState ? [] : rows;
   const demoEvents = showEmptyState ? [] : events;
   const fmt = useMemo(() => new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }), []);
+  const demoTimelineTheme = useMemo(() => getDemoTimelineTheme(colorMode), [colorMode]);
   const rowColumns = useMemo(() => [
     { id: "system", header: "System", width: 180, renderCell: (row: DemoRow) => row.label },
     { id: "kind", header: "Kind", width: 92, renderCell: (row: DemoRow) => <span className={`badge kind-${row.kind}`}>{row.kind}</span> },
@@ -111,6 +142,7 @@ function App() {
     rowHeaderHidden: !showColumns,
     rowHeaderResizable,
     zoomWheelModifier: zoomModifier,
+    theme: demoTimelineTheme,
     onCellClick,
     onViewportChange: setViewport,
     rowColumns,
@@ -118,12 +150,13 @@ function App() {
   };
   const timeline = <VirtualTimeline {...timelineProps} ref={timelineRef} />;
   const renderedTimeline = framework === "chakra" ? (
-    <ChakraProvider value={defaultSystem}>
-      <ChakraVirtualTimeline<DemoRow, TimelineEvent> {...timelineProps} ref={timelineRef} colorPalette="cyan" components={{ Event: ChakraTimeline.Event, RowCell: ChakraTimeline.RowCell }} header={<strong>Composable Chakra timeline parts</strong>} partProps={{ event: { shadow: "sm" }, graphFrame: { bg: "bg.subtle" }, header: { color: "cyan.fg", fontWeight: "bold" }, root: { p: "2", shadow: "lg" }, rowCell: { color: "fg" } }} />
-    </ChakraProvider>
+    <Theme appearance={colorMode} colorPalette="cyan" hasBackground>
+      <ChakraVirtualTimeline<DemoRow, TimelineEvent> {...timelineProps} ref={timelineRef} colorPalette="cyan" components={{ Event: ChakraTimeline.Event, RowCell: ChakraTimeline.RowCell }} header={<strong>Composable Chakra timeline parts</strong>} partProps={{ event: { shadow: "sm" }, graphFrame: { bg: "bg.subtle" }, header: { color: "cyan.fg", fontWeight: "bold" }, root: { p: "2", shadow: "lg" }, rowCell: { color: "fg" } }} theme={undefined} />
+    </Theme>
   ) : timeline;
   return (
-    <main>
+    <Theme appearance={colorMode} colorPalette="cyan" hasBackground>
+      <main data-theme={colorMode}>
       <header>
         <h1>react-virtual-timeline-grid</h1>
         <p>Framework-agnostic core + real React, Chakra UI, and vanilla adapter demos. Click cells/events, stack overlaps into lanes, drag/keyboard-resize left columns, and zoom with wheel/touch.</p>
@@ -133,6 +166,13 @@ function App() {
             <option value="react">React adapter</option>
             <option value="chakra">Chakra UI demo</option>
             <option value="vanilla">Vanilla/static JS adapter</option>
+          </select>
+        </label>
+        <label className="demo-control" htmlFor="color-mode">
+          Color mode
+          <select id="color-mode" value={colorMode} onChange={(event) => setColorMode(event.target.value as DemoColorMode)}>
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
           </select>
         </label>
         <label className="demo-control" htmlFor="zoom-wheel-modifier">
@@ -163,9 +203,10 @@ function App() {
         <output aria-live="polite" className="demo-viewport" data-testid="cell-click-readout">{lastClick}</output>
         <p className="demo-hints">Keyboard: focus the grid, arrows pan, PageUp/PageDown page rows, +/- zoom. Drag or focus the left divider to resize columns.</p>
       </header>
-      {framework === "vanilla" ? <VanillaPreview demoEvents={demoEvents} demoRows={demoRows} onCellClick={onCellClick} onHandleReady={setVanillaHandle} onViewportChange={setViewport} rowHeaderHidden={!showColumns} stackOverlaps={stackOverlaps} zoomWheelModifier={zoomModifier} /> : renderedTimeline}
-    </main>
+      {framework === "vanilla" ? <VanillaPreview demoEvents={demoEvents} demoRows={demoRows} onCellClick={onCellClick} onHandleReady={setVanillaHandle} onViewportChange={setViewport} rowHeaderHidden={!showColumns} stackOverlaps={stackOverlaps} theme={demoTimelineTheme} zoomWheelModifier={zoomModifier} /> : renderedTimeline}
+      </main>
+    </Theme>
   );
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<ChakraProvider value={defaultSystem}><App /></ChakraProvider>);
