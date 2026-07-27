@@ -253,6 +253,8 @@ test("framework toggle, cell clicks, and stacked overlap lanes render", async ({
   await expect.poll(async () => page.getByTestId("cell-click-readout").textContent()).not.toBe(chakraReadout);
   await page.getByLabel("Framework view").selectOption("vanilla");
   await expect(page.getByTestId("vanilla-preview").locator(".vtg")).toBeVisible();
+  await expect(page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll")).toHaveAttribute("aria-roledescription", "timeline");
+  await expect(page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll")).toHaveAttribute("aria-keyshortcuts", /ArrowUp/);
   const vanillaReadout = await page.getByTestId("cell-click-readout").textContent();
   await page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll").evaluate((grid) => {
     const rect = grid.getBoundingClientRect();

@@ -134,6 +134,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   rowPane.setAttribute("aria-label", "Timeline row headers");
   scroll.setAttribute("role", "region");
   scroll.setAttribute("aria-label", "Timeline viewport");
+  scroll.setAttribute("aria-roledescription", "timeline");
   scroll.setAttribute("aria-describedby", instructionsId);
   scroll.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -");
   scroll.tabIndex = 0;
