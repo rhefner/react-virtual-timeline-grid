@@ -200,11 +200,13 @@ describe("vanilla timeline adapter", () => {
     scroll.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 40, clientY: 20 }));
     expect(onCellClick).toHaveBeenCalledWith(expect.objectContaining({ row: rows[0], rowIndex: 0, event: expect.objectContaining({ id: "event-a" }) }));
 
-    const beforeLeft = scroll.scrollLeft;
-    scroll.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -120, clientX: 200 }));
-    expect(scroll.scrollLeft).not.toBe(beforeLeft);
-    expect(onViewportChange).toHaveBeenCalled();
-    expect(onViewportChange).toHaveBeenLastCalledWith(expect.objectContaining({ scrollLeft: scroll.scrollLeft }));
+    const beforeZoom = handle.getViewport();
+    expect(beforeZoom).not.toBeNull();
+    handle.zoomIn();
+    expect(handle.getViewport()!.pxPerMs).toBeGreaterThan(beforeZoom!.pxPerMs);
+    handle.zoomOut();
+    handle.zoomToPxPerMs(0.0002);
+    expect(handle.getViewport()!.pxPerMs).toBeCloseTo(0.0002, 8);
 
     handle.destroy();
     container.remove();

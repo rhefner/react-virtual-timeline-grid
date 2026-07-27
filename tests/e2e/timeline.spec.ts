@@ -26,6 +26,23 @@ test("renders rows/events and custom left columns", async ({ page }) => {
   expect(await page.locator(".vtg__event").count()).toBeGreaterThan(0);
 });
 
+test("programmatic zoom buttons work across React, Chakra, and vanilla adapters", async ({ page }) => {
+  await page.goto("/");
+  for (const mode of ["react", "chakra", "vanilla"] as const) {
+    await page.getByLabel("Framework view").selectOption(mode);
+    const eventLocator = mode === "vanilla" ? page.locator("[data-testid='vanilla-preview'] .vtg__event").first() : page.locator(".vtg__event").first();
+    await expect(eventLocator).toBeVisible();
+    const before = (await eventLocator.boundingBox())!.width;
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect.poll(async () => (await eventLocator.boundingBox())?.width ?? 0).toBeGreaterThan(before);
+    const zoomed = (await eventLocator.boundingBox())!.width;
+    await page.getByRole("button", { name: "Zoom out" }).click();
+    await expect.poll(async () => (await eventLocator.boundingBox())?.width ?? Number.POSITIVE_INFINITY).toBeLessThan(zoomed);
+    await page.getByRole("button", { name: "Reset zoom" }).click();
+    await expect(page.getByTestId("viewport-readout")).toContainText("zoom 1.20e-4");
+  }
+});
+
 test("announces empty state without rendering event cells", async ({ page }) => {
   await page.goto("/?empty=1");
   const viewport = page.getByRole("region", { name: "Timeline viewport" });

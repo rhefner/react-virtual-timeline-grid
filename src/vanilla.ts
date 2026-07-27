@@ -1,7 +1,7 @@
 import "./VirtualTimeline.css";
 import { buildRowLayouts, getStackedEventLayout, getVisibleEventsForRows, getVisibleRowsByLayout, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "./core";
 import { makeTicks } from "./timeMath";
-import type { TimelineEvent, TimelineRow, TimelineThemeTokens, TimelineViewport, TimelineZoomModifierKey, TimelineZoomModifierPredicate } from "./types";
+import type { TimelineEvent, TimelineRow, TimelineThemeTokens, TimelineViewport, TimelineZoomModifierKey, TimelineZoomModifierPredicate, TimelineZoomOptions } from "./types";
 
 export interface VanillaTimelineRowColumn<Row extends TimelineRow = TimelineRow> {
   id: string;
@@ -53,6 +53,10 @@ export interface VanillaTimelineOptions<Row extends TimelineRow = TimelineRow, E
 
 export interface VanillaTimelineHandle<Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent> {
   element: HTMLElement;
+  zoomIn(options?: TimelineZoomOptions): void;
+  zoomOut(options?: TimelineZoomOptions): void;
+  zoomToPxPerMs(pxPerMs: number, options?: TimelineZoomOptions): void;
+  getViewport(): TimelineViewport | null;
   update(options: Partial<VanillaTimelineOptions<Row, Event>>): void;
   destroy(): void;
 }
@@ -330,6 +334,21 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     const event = opts.events.find((candidate) => candidate.rowId === row.id && candidate.startMs <= timeMs && candidate.endMs >= timeMs);
     opts.onCellClick({ row, rowIndex, timeMs, event, nativeEvent });
   };
+  const getViewport = (): TimelineViewport | null => ({
+    startMs: opts.initialStartMs + (scrollLeft - INITIAL_SCROLL_LEFT) / pxPerMs,
+    endMs: opts.initialStartMs + (scrollLeft - INITIAL_SCROLL_LEFT + Math.max(1, scroll.clientWidth)) / pxPerMs,
+    pxPerMs,
+    scrollTop,
+    scrollLeft,
+  });
+  const zoomToPxPerMs = (nextPxPerMs: number, options: TimelineZoomOptions = {}) => {
+    const zoomed = getZoomedViewport({ initialStartMs: opts.initialStartMs, scrollLeft, originScrollLeft: INITIAL_SCROLL_LEFT, anchorX: options.anchorX ?? scroll.clientWidth / 2, oldPxPerMs: pxPerMs, nextPxPerMs, minPxPerMs: opts.minPxPerMs ?? DEFAULT_MIN_PX_PER_MS, maxPxPerMs: opts.maxPxPerMs ?? DEFAULT_MAX_PX_PER_MS });
+    if (zoomed.pxPerMs === pxPerMs && zoomed.scrollLeft === scrollLeft) return;
+    pxPerMs = zoomed.pxPerMs;
+    scroll.scrollLeft = zoomed.scrollLeft;
+    scrollLeft = zoomed.scrollLeft;
+    render();
+  };
   scroll.addEventListener("scroll", onScroll);
   scroll.addEventListener("wheel", onWheel, { passive: false });
   scroll.addEventListener("keydown", onKeyDown);
@@ -338,6 +357,10 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
 
   return {
     element: root,
+    zoomIn(options = {}) { zoomToPxPerMs(pxPerMs * 1.22, options); },
+    zoomOut(options = {}) { zoomToPxPerMs(pxPerMs / 1.22, options); },
+    zoomToPxPerMs,
+    getViewport,
     update(next) {
       const hadPx = "initialPxPerMs" in next;
       opts = { ...opts, ...next };

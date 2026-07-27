@@ -38,6 +38,18 @@ export interface TimelineViewport {
   scrollLeft?: number;
 }
 
+export interface TimelineZoomOptions {
+  /** X coordinate inside the scroll viewport. Defaults to viewport center. */
+  anchorX?: number;
+}
+
+export interface VirtualTimelineHandle {
+  zoomIn(options?: TimelineZoomOptions): void;
+  zoomOut(options?: TimelineZoomOptions): void;
+  zoomToPxPerMs(pxPerMs: number, options?: TimelineZoomOptions): void;
+  getViewport(): TimelineViewport | null;
+}
+
 export interface TimelineRowColumn<Row extends TimelineRow = TimelineRow> {
   id: string;
   header?: ReactNode;

@@ -1,10 +1,10 @@
 "use client";
 
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { forwardRef, memo, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement, type Ref } from "react";
 import "./VirtualTimeline.css";
 import { buildRowLayouts, clamp, getEventLayout, getStackedEventLayout, getVisibleEventsForRows, getVisibleRowsByLayout, getZoomedViewport, indexEventsByRow, viewportTimeRange } from "./core";
 import { makeTicks } from "./timeMath";
-import type { TimelineEvent, TimelineRow, TimelineRowColumn, TimelineThemeTokens, TimelineViewport, TimelineZoomModifierKey, TimelineZoomModifierPredicate, VirtualTimelineProps } from "./types";
+import type { TimelineEvent, TimelineRow, TimelineRowColumn, TimelineThemeTokens, TimelineViewport, TimelineZoomModifierKey, TimelineZoomModifierPredicate, VirtualTimelineHandle, VirtualTimelineProps } from "./types";
 
 const HORIZONTAL_SPACE = 2_000_000;
 const INITIAL_SCROLL_LEFT = HORIZONTAL_SPACE / 2;
@@ -72,7 +72,7 @@ function EventItemBase<Event extends TimelineEvent>({ event, layout, renderEvent
 
 const EventItem = memo(EventItemBase) as typeof EventItemBase;
 
-export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent>({ rows, events, initialStartMs, initialPxPerMs = 0.00012, minPxPerMs = 0.000002, maxPxPerMs = 0.08, rowHeight = 42, eventStacking = "overlay", eventLaneHeight = 24, eventLaneGap = 4, headerHeight = 44, rowHeaderWidth = 220, rowHeaderHidden = false, rowHeaderResizable = true, rowHeaderMinWidth = 96, rowHeaderMaxWidth = 640, rowHeaderResizeStep = 16, rowColumns, onRowHeaderWidthChange, overscanRows = 8, zoomWheelModifier = "ctrlOrMeta", locale = "en-US", timeZone = "UTC", theme, height, style, ariaLabel = "Virtual timeline grid", emptyContent = "No rows", className, renderRowHeader, renderEvent, onCellClick, onEventClick, onViewportChange }: VirtualTimelineProps<Row, Event>) {
+function VirtualTimelineBase<Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent>({ rows, events, initialStartMs, initialPxPerMs = 0.00012, minPxPerMs = 0.000002, maxPxPerMs = 0.08, rowHeight = 42, eventStacking = "overlay", eventLaneHeight = 24, eventLaneGap = 4, headerHeight = 44, rowHeaderWidth = 220, rowHeaderHidden = false, rowHeaderResizable = true, rowHeaderMinWidth = 96, rowHeaderMaxWidth = 640, rowHeaderResizeStep = 16, rowColumns, onRowHeaderWidthChange, overscanRows = 8, zoomWheelModifier = "ctrlOrMeta", locale = "en-US", timeZone = "UTC", theme, height, style, ariaLabel = "Virtual timeline grid", emptyContent = "No rows", className, renderRowHeader, renderEvent, onCellClick, onEventClick, onViewportChange }: VirtualTimelineProps<Row, Event>, ref: Ref<VirtualTimelineHandle>) {
   const [scrollRef, size] = useElementSize<HTMLDivElement>();
   const instructionsId = useId();
   const rowHeaderPaneId = useId();
@@ -165,6 +165,11 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     });
   }, [initialStartMs, maxPxPerMs, minPxPerMs, pxPerMs, scrollRef, syncScroll]);
   const zoomAt = useCallback((anchorX: number, factor: number) => zoomToPxAt(anchorX, pxPerMs * factor), [pxPerMs, zoomToPxAt]);
+  const getViewport = useCallback((): TimelineViewport | null => {
+    const node = scrollRef.current;
+    return node ? { startMs: initialStartMs + (node.scrollLeft - INITIAL_SCROLL_LEFT) / pxPerMs, endMs: initialStartMs + (node.scrollLeft - INITIAL_SCROLL_LEFT + Math.max(1, node.clientWidth)) / pxPerMs, pxPerMs, scrollTop: node.scrollTop, scrollLeft: node.scrollLeft } : null;
+  }, [initialStartMs, pxPerMs, scrollRef]);
+  useImperativeHandle(ref, () => ({ zoomIn: (options = {}) => zoomAt(options.anchorX ?? (scrollRef.current?.clientWidth ?? 0) / 2, 1.22), zoomOut: (options = {}) => zoomAt(options.anchorX ?? (scrollRef.current?.clientWidth ?? 0) / 2, 1 / 1.22), zoomToPxPerMs: (nextPxPerMs, options = {}) => zoomToPxAt(options.anchorX ?? (scrollRef.current?.clientWidth ?? 0) / 2, nextPxPerMs), getViewport }), [getViewport, scrollRef, zoomAt, zoomToPxAt]);
   useEffect(() => {
     const node = scrollRef.current;
     if (!node) return;
@@ -367,3 +372,5 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
     </div>
   );
 }
+
+export const VirtualTimeline = forwardRef(VirtualTimelineBase) as <Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent>(props: VirtualTimelineProps<Row, Event> & { ref?: Ref<VirtualTimelineHandle> }) => ReactElement | null;
