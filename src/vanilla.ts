@@ -38,6 +38,7 @@ export interface VanillaTimelineOptions<Row extends TimelineRow = TimelineRow, E
   rowColumns?: VanillaTimelineRowColumn<Row>[];
   overscanRows?: number;
   zoomWheelModifier?: TimelineZoomModifierKey | TimelineZoomModifierPredicate;
+  dragPan?: boolean;
   locale?: string;
   timeZone?: string;
   theme?: Partial<TimelineThemeTokens>;
@@ -108,7 +109,7 @@ function applyTheme(root: HTMLElement, theme: Partial<TimelineThemeTokens> | und
 }
 
 export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent>(container: HTMLElement, options: VanillaTimelineOptions<Row, Event>): VanillaTimelineHandle<Row, Event> {
-  let opts = { initialPxPerMs: DEFAULT_INITIAL_PX_PER_MS, minPxPerMs: DEFAULT_MIN_PX_PER_MS, maxPxPerMs: DEFAULT_MAX_PX_PER_MS, eventStacking: "overlay" as const, eventLaneHeight: 24, eventLaneGap: 4, headerHeight: 44, rowHeaderWidth: 220, overscanRows: 8, zoomWheelModifier: "ctrlOrMeta" as const, ...options };
+  let opts = { initialPxPerMs: DEFAULT_INITIAL_PX_PER_MS, minPxPerMs: DEFAULT_MIN_PX_PER_MS, maxPxPerMs: DEFAULT_MAX_PX_PER_MS, eventStacking: "overlay" as const, eventLaneHeight: 24, eventLaneGap: 4, headerHeight: 44, rowHeaderWidth: 220, overscanRows: 8, zoomWheelModifier: "ctrlOrMeta" as const, dragPan: true, ...options };
   let pxPerMs = opts.initialPxPerMs ?? DEFAULT_INITIAL_PX_PER_MS;
   let scrollTop = 0;
   let scrollLeft = INITIAL_SCROLL_LEFT;
@@ -320,7 +321,39 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
       render();
     }
   };
+  let pan: { pointerId: number; startX: number; startY: number; startLeft: number; startTop: number; dragged: boolean } | null = null;
+  let suppressClick = false;
+  const onPointerDown = (event: PointerEvent) => {
+    if (!opts.dragPan || event.button !== 0 || event.pointerType === "touch" || (event.target as HTMLElement).closest(".vtg__event")) return;
+    pan = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, startLeft: scroll.scrollLeft, startTop: scroll.scrollTop, dragged: false };
+    try { scroll.setPointerCapture(event.pointerId); } catch { /* ignore synthetic capture failures */ }
+    const onMove = (moveEvent: PointerEvent) => {
+      if (!pan || pan.pointerId !== moveEvent.pointerId) return;
+      const dx = moveEvent.clientX - pan.startX;
+      const dy = moveEvent.clientY - pan.startY;
+      if (Math.abs(dx) + Math.abs(dy) > 3) pan.dragged = true;
+      moveEvent.preventDefault();
+      scroll.scrollLeft = pan.startLeft - dx;
+      scroll.scrollTop = pan.startTop - dy;
+      onScroll();
+    };
+    const onUp = (upEvent: PointerEvent) => {
+      if (pan?.dragged) suppressClick = true;
+      pan = null;
+      try { if (scroll.hasPointerCapture(upEvent.pointerId)) scroll.releasePointerCapture(upEvent.pointerId); } catch { /* see setPointerCapture note */ }
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+    window.addEventListener("pointermove", onMove, { passive: false });
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
   const onClick = (nativeEvent: MouseEvent) => {
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
     if (!opts.onCellClick) return;
     const rect = scroll.getBoundingClientRect();
     const y = scrollTop + nativeEvent.clientY - rect.top;
@@ -352,6 +385,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   scroll.addEventListener("scroll", onScroll);
   scroll.addEventListener("wheel", onWheel, { passive: false });
   scroll.addEventListener("keydown", onKeyDown);
+  scroll.addEventListener("pointerdown", onPointerDown);
   scroll.addEventListener("click", onClick);
   render();
 
@@ -371,6 +405,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
       scroll.removeEventListener("scroll", onScroll);
       scroll.removeEventListener("wheel", onWheel);
       scroll.removeEventListener("keydown", onKeyDown);
+      scroll.removeEventListener("pointerdown", onPointerDown);
       scroll.removeEventListener("click", onClick);
       root.remove();
     },

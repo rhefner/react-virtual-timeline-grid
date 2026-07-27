@@ -4,13 +4,14 @@ import "@radix-ui/themes/styles.css";
 import { Box, Theme } from "@radix-ui/themes";
 import { cva } from "class-variance-authority";
 import clsx from "clsx";
-import { act } from "react";
+import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
+import { act, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { twMerge } from "tailwind-merge";
 import { createRoot as createSolidRoot, createSignal } from "solid-js";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { VirtualTimeline, type TimelineEvent, type TimelineRow } from "../../src";
+import { ChakraTimeline, ChakraVirtualTimeline, VirtualTimeline, type TimelineEvent, type TimelineRow } from "../../src";
 import { createVirtualTimelineGrid } from "../../src/vanilla";
 
 const start = Date.UTC(2026, 0, 1);
@@ -47,6 +48,19 @@ describe("framework and styling compatibility", () => {
     );
     expect(html).toContain("vtg");
     expect(html).toContain("radix-shell");
+  });
+
+  it("lets Chakra users replace graph parts with custom subcomponents", () => {
+    const EventPart = ({ event, children }: ComponentProps<typeof ChakraTimeline.Event> & { event: TimelineEvent }) => <ChakraTimeline.Event data-slot="event" event={event}>{children}</ChakraTimeline.Event>;
+    const RowCell = ({ row, children, ...props }: ComponentProps<typeof ChakraTimeline.RowCell> & { row: TimelineRow }) => <ChakraTimeline.RowCell data-row={row.id} data-slot="row-cell" row={row} {...props}>{children}</ChakraTimeline.RowCell>;
+    const html = renderToString(
+      <ChakraProvider value={defaultSystem}>
+        <ChakraVirtualTimeline components={{ Event: EventPart, RowCell }} header={<span data-slot="header">custom header</span>} rows={rows} events={events} initialStartMs={start} />
+      </ChakraProvider>,
+    );
+    expect(html).toContain("data-slot=\"header\"");
+    expect(html).toContain("data-slot=\"event\"");
+    expect(html).toContain("data-slot=\"row-cell\"");
   });
 
   it("accepts Tailwind/shadcn-style class composition without losing timeline classes", () => {

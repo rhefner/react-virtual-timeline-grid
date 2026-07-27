@@ -96,6 +96,8 @@ export interface VirtualTimelineProps<Row extends TimelineRow = TimelineRow, Eve
   onRowHeaderWidthChange?: (width: number) => void;
   overscanRows?: number;
   zoomWheelModifier?: TimelineZoomModifierKey | TimelineZoomModifierPredicate;
+  /** Enables mouse/pen click-drag panning over the graph body without requiring scrollbars. */
+  dragPan?: boolean;
   locale?: string;
   timeZone?: string;
   theme?: Partial<TimelineThemeTokens>;

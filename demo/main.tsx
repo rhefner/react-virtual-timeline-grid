@@ -1,7 +1,7 @@
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ChakraVirtualTimeline, VirtualTimeline, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey, type VirtualTimelineHandle } from "../src";
+import { ChakraTimeline, ChakraVirtualTimeline, VirtualTimeline, type TimelineEvent, type TimelineRow, type TimelineViewport, type TimelineZoomModifierKey, type VirtualTimelineHandle } from "../src";
 import { createVirtualTimelineGrid, type VanillaTimelineCellClick, type VanillaTimelineHandle } from "../src/vanilla";
 import "../src/VirtualTimeline.css";
 import "./style.css";
@@ -119,7 +119,7 @@ function App() {
   const timeline = <VirtualTimeline {...timelineProps} ref={timelineRef} />;
   const renderedTimeline = framework === "chakra" ? (
     <ChakraProvider value={defaultSystem}>
-      <ChakraVirtualTimeline {...timelineProps} ref={timelineRef} colorPalette="cyan" containerProps={{ p: "2", shadow: "lg" }} />
+      <ChakraVirtualTimeline<DemoRow, TimelineEvent> {...timelineProps} ref={timelineRef} colorPalette="cyan" components={{ Event: ChakraTimeline.Event, RowCell: ChakraTimeline.RowCell }} header={<strong>Composable Chakra timeline parts</strong>} partProps={{ event: { shadow: "sm" }, graphFrame: { bg: "bg.subtle" }, header: { color: "cyan.fg", fontWeight: "bold" }, root: { p: "2", shadow: "lg" }, rowCell: { color: "fg" } }} />
     </ChakraProvider>
   ) : timeline;
   return (

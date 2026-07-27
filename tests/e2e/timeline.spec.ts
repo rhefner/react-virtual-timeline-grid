@@ -82,6 +82,28 @@ test("wheel behavior: normal vertical, shift horizontal, configured modifier zoo
   expect(zoomed.eventWidth).toBeGreaterThan(horizontal.eventWidth);
 });
 
+test("graph body can be click-drag panned in React and vanilla adapters", async ({ page, isMobile }) => {
+  test.skip(isMobile, "mouse drag panning is covered in desktop; touch keeps native pan/pinch behavior");
+  await page.goto("/");
+  for (const mode of ["react", "vanilla"] as const) {
+    await page.getByLabel("Framework view").selectOption(mode);
+    const body = mode === "vanilla" ? page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll") : page.locator(".vtg__body-scroll");
+    const box = await body.boundingBox();
+    expect(box).not.toBeNull();
+    const before = await body.evaluate((node) => ({ left: (node as HTMLElement).scrollLeft, top: (node as HTMLElement).scrollTop }));
+    await body.evaluate((node) => {
+      const rect = node.getBoundingClientRect();
+      node.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: 0, clientX: rect.left + 900, clientY: rect.top + 260, pointerId: 7, pointerType: "mouse" }));
+      window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, button: 0, clientX: rect.left + 740, clientY: rect.top + 120, pointerId: 7, pointerType: "mouse" }));
+      window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, button: 0, clientX: rect.left + 740, clientY: rect.top + 120, pointerId: 7, pointerType: "mouse" }));
+    });
+    await expect.poll(async () => body.evaluate((node) => ({ left: (node as HTMLElement).scrollLeft, top: (node as HTMLElement).scrollTop }))).toEqual(expect.objectContaining({ left: expect.any(Number), top: expect.any(Number) }));
+    const after = await body.evaluate((node) => ({ left: (node as HTMLElement).scrollLeft, top: (node as HTMLElement).scrollTop }));
+    expect(after.left).toBeGreaterThan(before.left + 80);
+    expect(after.top).toBeGreaterThan(before.top + 60);
+  }
+});
+
 test("left columns can be hidden and row header can be resized", async ({ page, isMobile }) => {
   await page.goto("/");
   const grid = page.locator(".vtg");

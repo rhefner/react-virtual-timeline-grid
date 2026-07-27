@@ -29,7 +29,8 @@
 .vtg__row-header-pane { border-right: 1px solid var(--vtg-line); overflow: visible; position: relative; }
 .vtg__row-header-viewport { inset: 0; overflow: hidden; position: absolute; }
 .vtg--row-header-hidden .vtg__corner,.vtg--row-header-hidden .vtg__row-header-pane { border: 0; visibility: hidden; }
-.vtg__body-scroll { overflow: auto; position: relative; overscroll-behavior: contain; scrollbar-color: #475569 transparent; touch-action: pan-x pan-y; }
+.vtg__body-scroll { cursor: grab; overflow: auto; position: relative; overscroll-behavior: contain; scrollbar-color: #475569 transparent; touch-action: pan-x pan-y; }
+.vtg__body-scroll:active { cursor: grabbing; }
 .vtg__body-scroll:focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }
 .vtg__sr-only { border: 0; clip: rect(0 0 0 0); clip-path: inset(50%); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; white-space: nowrap; width: 1px; }
 .vtg__spacer { position: relative; }
