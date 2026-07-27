@@ -63,12 +63,12 @@ function themeToStyle(theme?: Partial<TimelineThemeTokens>): React.CSSProperties
 interface EventItemProps<Event extends TimelineEvent> {
   event: Event;
   layout: { left: number; top: number; width: number; height: number };
-  onClick?: (event: Event, nativeEvent: React.MouseEvent<HTMLDivElement>) => void;
+  onClick?: (event: Event, nativeEvent: React.MouseEvent<HTMLElement>) => void;
   renderEvent?: (event: Event) => React.ReactNode;
 }
 
 function EventItemBase<Event extends TimelineEvent>({ event, layout, onClick, renderEvent }: EventItemProps<Event>) {
-  return <div aria-colindex={1} aria-label={typeof event.title === "string" ? event.title : event.id} className={["vtg__event", event.className].filter(Boolean).join(" ")} data-event-id={event.id} onClick={(nativeEvent) => onClick?.(event, nativeEvent)} role="gridcell" style={{ ...layout, "--vtg-event": event.color } as React.CSSProperties} tabIndex={-1} title={typeof event.title === "string" ? event.title : undefined}>{renderEvent ? renderEvent(event) : event.title}</div>;
+  return <button aria-label={typeof event.title === "string" ? event.title : event.id} className={["vtg__event", event.className].filter(Boolean).join(" ")} data-event-id={event.id} onClick={(nativeEvent) => onClick?.(event, nativeEvent)} style={{ ...layout, "--vtg-event": event.color } as React.CSSProperties} title={typeof event.title === "string" ? event.title : undefined} type="button">{renderEvent ? renderEvent(event) : event.title}</button>;
 }
 
 const EventItem = memo(EventItemBase) as typeof EventItemBase;
@@ -348,7 +348,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
         </div>
         {!rowHeaderHidden && rowHeaderResizable ? <div aria-controls={rowHeaderPaneId} aria-label="Resize row header" aria-orientation="vertical" aria-valuemax={rowHeaderMaxWidth} aria-valuemin={rowHeaderMinWidth} aria-valuenow={Math.round(effectiveRowHeaderWidth)} className="vtg__row-resizer" role="separator" tabIndex={0} onKeyDown={onResizeKeyDown} onPointerDown={startResize} /> : null}
       </div>
-      <div aria-colcount={1} aria-describedby={instructionsId} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -" aria-label="Timeline viewport" aria-rowcount={rows.length} aria-roledescription="timeline" className="vtg__body-scroll" onClick={onBodyClick} onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="grid" tabIndex={0}>
+      <div aria-describedby={instructionsId} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -" aria-label="Timeline viewport" aria-roledescription="timeline" className="vtg__body-scroll" onClick={onBodyClick} onKeyDown={onBodyKeyDown} onScroll={onScroll} ref={scrollRef} role="region" tabIndex={0}>
         <div className="vtg__spacer" role="presentation" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
           <div className="vtg__canvas" role="presentation" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
             {rows.length === 0 ? <div aria-live="polite" className="vtg__empty" role="status">{emptyContent}</div> : null}

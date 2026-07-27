@@ -18,7 +18,7 @@ Built for:
 - customizable/resizable/hideable left-side columns
 - render props for React/Chakra UI integration
 - static JS/Vite/Solid-friendly core APIs
-- React 18/19 compatible and SSR safe
+- React 18/19 compatible; core math utilities are SSR safe, while UI adapters (`VirtualTimeline` and `createVirtualTimelineGrid`) are client-side renderers
 
 ## Status
 

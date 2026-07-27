@@ -12,8 +12,7 @@
     "dist"
   ],
   "sideEffects": [
-    "**/*.css",
-    "./dist/*.css"
+    "**/*.css"
   ],
   "engines": {
     "node": ">=20.19.0"

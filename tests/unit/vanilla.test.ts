@@ -34,11 +34,11 @@ describe("vanilla timeline adapter", () => {
     });
 
     expect(handle.element).toBe(container.firstElementChild);
-    expect(container.querySelector(".vtg__body-scroll")?.getAttribute("role")).toBe("grid");
+    expect(container.querySelector(".vtg__body-scroll")?.getAttribute("role")).toBe("region");
     expect(container.querySelector(".vtg__body-scroll")?.getAttribute("aria-describedby")).toMatch(/^vtg-vanilla-instructions-/);
     expect(container.querySelector(".vtg__body-scroll")?.getAttribute("aria-keyshortcuts")).toContain("ArrowDown");
     expect(container.querySelector(".vtg__sr-only")?.textContent).toContain("Use arrow keys to pan");
-    expect(container.querySelector(".vtg__body-scroll")?.getAttribute("aria-rowcount")).toBe("2");
+    expect(container.querySelector(".vtg__body-scroll")?.hasAttribute("aria-rowcount")).toBe(false);
     expect(container.querySelector(".vtg__row")?.getAttribute("aria-labelledby")).toBe("vtg-vanilla-row-header-row-1");
     expect(container.querySelector(".vtg__row-header")?.textContent).toContain("Worker 1");
     expect(container.querySelector(".vtg__row-cell")?.getAttribute("role")).toBe("rowheader");

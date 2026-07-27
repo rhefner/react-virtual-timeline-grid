@@ -27,7 +27,7 @@ export interface TimelineCellClick<Row extends TimelineRow = TimelineRow, Event 
   rowIndex: number;
   timeMs: number;
   event?: Event;
-  nativeEvent: React.MouseEvent<HTMLDivElement>;
+  nativeEvent: React.MouseEvent<HTMLElement>;
 }
 
 export interface TimelineViewport {
@@ -95,7 +95,7 @@ export interface VirtualTimelineProps<Row extends TimelineRow = TimelineRow, Eve
   renderRowHeader?: (row: Row) => ReactNode;
   renderEvent?: (event: Event) => ReactNode;
   onCellClick?: (cell: TimelineCellClick<Row, Event>) => void;
-  onEventClick?: (event: Event, nativeEvent: React.MouseEvent<HTMLDivElement>) => void;
+  onEventClick?: (event: Event, nativeEvent: React.MouseEvent<HTMLElement>) => void;
   onViewportChange?: (viewport: TimelineViewport) => void;
 }
 

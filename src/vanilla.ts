@@ -132,11 +132,10 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   header.setAttribute("aria-label", "Timeline time axis");
   rowPane.setAttribute("role", "region");
   rowPane.setAttribute("aria-label", "Timeline row headers");
-  scroll.setAttribute("role", "grid");
+  scroll.setAttribute("role", "region");
   scroll.setAttribute("aria-label", "Timeline viewport");
   scroll.setAttribute("aria-describedby", instructionsId);
   scroll.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -");
-  scroll.setAttribute("aria-colcount", "1");
   scroll.tabIndex = 0;
   rowPane.style.overflow = "hidden";
   scroll.scrollLeft = INITIAL_SCROLL_LEFT;
@@ -156,7 +155,6 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     rowPane.setAttribute("aria-hidden", String(Boolean(opts.rowHeaderHidden)));
     corner.style.display = opts.rowHeaderHidden ? "none" : "flex";
     corner.setAttribute("aria-hidden", String(Boolean(opts.rowHeaderHidden)));
-    scroll.setAttribute("aria-rowcount", String(opts.rows.length));
   }
 
   function emitViewport(range: { startMs: number; endMs: number }) {
@@ -259,10 +257,9 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
           width: Math.max(3, (event.endMs - event.startMs) * pxPerMs),
           height: Math.max(18, rowLayout.height - 12),
         };
-      const eventEl = document.createElement("div");
+      const eventEl = document.createElement("button");
+      eventEl.type = "button";
       eventEl.className = ["vtg__event", event.className].filter(Boolean).join(" ");
-      eventEl.setAttribute("role", "gridcell");
-      eventEl.setAttribute("aria-colindex", "1");
       eventEl.setAttribute("aria-label", String(event.title ?? event.id));
       Object.assign(eventEl.style, { left: `${layout.left}px`, top: `${layout.top}px`, width: `${layout.width}px`, height: `${layout.height}px` });
       if (event.color) eventEl.style.setProperty("--vtg-event", event.color);

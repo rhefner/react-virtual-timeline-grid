@@ -116,17 +116,17 @@ function App() {
       <header>
         <h1>react-virtual-timeline-grid</h1>
         <p>Framework-agnostic core + real React, Chakra UI, and vanilla adapter demos. Click cells/events, stack overlaps into lanes, drag/keyboard-resize left columns, and zoom with wheel/touch.</p>
-        <label className="demo-control">
+        <label className="demo-control" htmlFor="framework-view">
           Framework view
-          <select value={framework} onChange={(event) => setFramework(event.target.value as FrameworkMode)}>
+          <select id="framework-view" value={framework} onChange={(event) => setFramework(event.target.value as FrameworkMode)}>
             <option value="react">React adapter</option>
             <option value="chakra">Chakra UI demo</option>
             <option value="vanilla">Vanilla/static JS adapter</option>
           </select>
         </label>
-        <label className="demo-control">
+        <label className="demo-control" htmlFor="zoom-wheel-modifier">
           Zoom wheel modifier
-          <select value={zoomModifier} onChange={(event) => setZoomModifier(event.target.value as TimelineZoomModifierKey)}>
+          <select id="zoom-wheel-modifier" value={zoomModifier} onChange={(event) => setZoomModifier(event.target.value as TimelineZoomModifierKey)}>
             <option value="ctrlOrMeta">Ctrl/Cmd</option>
             <option value="ctrl">Ctrl</option>
             <option value="meta">Cmd/Meta</option>
