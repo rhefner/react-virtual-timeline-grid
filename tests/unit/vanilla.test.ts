@@ -35,6 +35,9 @@ describe("vanilla timeline adapter", () => {
 
     expect(handle.element).toBe(container.firstElementChild);
     expect(container.querySelector(".vtg__body-scroll")?.getAttribute("role")).toBe("grid");
+    expect(container.querySelector(".vtg__body-scroll")?.getAttribute("aria-describedby")).toMatch(/^vtg-vanilla-instructions-/);
+    expect(container.querySelector(".vtg__body-scroll")?.getAttribute("aria-keyshortcuts")).toContain("ArrowDown");
+    expect(container.querySelector(".vtg__sr-only")?.textContent).toContain("Use arrow keys to pan");
     expect(container.querySelector(".vtg__body-scroll")?.getAttribute("aria-rowcount")).toBe("2");
     expect(container.querySelector(".vtg__row")?.getAttribute("aria-labelledby")).toBe("vtg-vanilla-row-header-row-1");
     expect(container.querySelector(".vtg__row-header")?.textContent).toContain("Worker 1");
@@ -54,6 +57,39 @@ describe("vanilla timeline adapter", () => {
 
     handle.destroy();
     expect(container.childElementCount).toBe(0);
+    container.remove();
+  });
+
+  it("keeps overlay events in the same row lane and supports keyboard pan/zoom", () => {
+    const container = sizedContainer();
+    const handle = createVirtualTimelineGrid(container, {
+      rows,
+      events: [
+        { id: "event-a", rowId: "row-1", startMs: initialStartMs, endMs: initialStartMs + 60 * 60_000, title: "A" },
+        { id: "event-b", rowId: "row-1", startMs: initialStartMs + 10 * 60_000, endMs: initialStartMs + 70 * 60_000, title: "B" },
+      ],
+      initialStartMs,
+      initialPxPerMs: 0.001,
+      eventStacking: "overlay",
+    });
+    const scroll = sizeScroll(container);
+    handle.update({});
+
+    const events = [...container.querySelectorAll(".vtg__event")] as HTMLElement[];
+    expect(events).toHaveLength(2);
+    expect(new Set(events.map((event) => event.style.top)).size).toBe(1);
+    const before = { left: scroll.scrollLeft, top: scroll.scrollTop, width: Number.parseFloat(events[0].style.width) };
+
+    scroll.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "ArrowDown" }));
+    scroll.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "ArrowRight" }));
+    expect(scroll.scrollTop).toBeGreaterThan(before.top);
+    expect(scroll.scrollLeft).toBeGreaterThan(before.left);
+
+    scroll.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "+" }));
+    const zoomedWidth = Number.parseFloat((container.querySelector(".vtg__event") as HTMLElement).style.width);
+    expect(zoomedWidth).toBeGreaterThan(before.width);
+
+    handle.destroy();
     container.remove();
   });
 

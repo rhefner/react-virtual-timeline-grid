@@ -59,6 +59,7 @@ export interface VanillaTimelineHandle<Row extends TimelineRow = TimelineRow, Ev
 
 const HORIZONTAL_SPACE = 2_000_000;
 const INITIAL_SCROLL_LEFT = HORIZONTAL_SPACE / 2;
+let vanillaTimelineId = 0;
 const DEFAULT_THEME: TimelineThemeTokens = {
   bg: "#0b1020",
   panel: "#111827",
@@ -105,13 +106,14 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   let scrollTop = 0;
   let scrollLeft = INITIAL_SCROLL_LEFT;
   let lastViewportKey = "";
+  const instructionsId = `vtg-vanilla-instructions-${++vanillaTimelineId}`;
   const root = document.createElement("div");
   root.className = ["vtg", opts.className].filter(Boolean).join(" ");
   root.style.setProperty("--vtg-row-header-width", `${opts.rowHeaderWidth}px`);
   root.style.setProperty("--vtg-header-height", `${opts.headerHeight}px`);
   if (opts.height != null) root.style.height = typeof opts.height === "number" ? `${opts.height}px` : opts.height;
   applyTheme(root, opts.theme);
-  root.innerHTML = `<div class="vtg__corner"></div><div class="vtg__time-header"></div><div class="vtg__row-header-pane"></div><div class="vtg__body-scroll"><div class="vtg__spacer"><div class="vtg__canvas"></div></div></div>`;
+  root.innerHTML = `<div class="vtg__sr-only" id="${instructionsId}">Use arrow keys to pan the timeline, Page Up and Page Down to scroll rows by page, and plus or minus to zoom around the center.</div><div class="vtg__corner"></div><div class="vtg__time-header"></div><div class="vtg__row-header-pane"></div><div class="vtg__body-scroll"><div class="vtg__spacer"><div class="vtg__canvas"></div></div></div>`;
   container.append(root);
   const corner = root.querySelector(".vtg__corner") as HTMLElement;
   const header = root.querySelector(".vtg__time-header") as HTMLElement;
@@ -129,6 +131,8 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   rowPane.setAttribute("aria-label", "Timeline row headers");
   scroll.setAttribute("role", "grid");
   scroll.setAttribute("aria-label", "Timeline viewport");
+  scroll.setAttribute("aria-describedby", instructionsId);
+  scroll.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -");
   scroll.setAttribute("aria-colcount", "1");
   scroll.tabIndex = 0;
   rowPane.style.overflow = "hidden";
@@ -242,7 +246,14 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     for (const event of events) {
       const rowLayout = rowLayouts.rowLayoutById.get(event.rowId);
       if (!rowLayout) continue;
-      const layout = getStackedEventLayout(event, rowLayout, rowLayouts.eventLaneById.get(event.id), opts.initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, opts.eventLaneHeight ?? 24, opts.eventLaneGap ?? 4);
+      const layout = opts.eventStacking === "stack"
+        ? getStackedEventLayout(event, rowLayout, rowLayouts.eventLaneById.get(event.id), opts.initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, opts.eventLaneHeight ?? 24, opts.eventLaneGap ?? 4)
+        : {
+          left: INITIAL_SCROLL_LEFT + (event.startMs - opts.initialStartMs) * pxPerMs,
+          top: rowLayout.top + 6,
+          width: Math.max(3, (event.endMs - event.startMs) * pxPerMs),
+          height: Math.max(18, rowLayout.height - 12),
+        };
       const eventEl = document.createElement("div");
       eventEl.className = ["vtg__event", event.className].filter(Boolean).join(" ");
       eventEl.setAttribute("role", "gridcell");
@@ -268,6 +279,37 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     scrollLeft = zoomed.scrollLeft;
     render();
   };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const rowStep = typeof opts.rowHeight === "number" ? opts.rowHeight : 42;
+    const panStep = event.shiftKey ? 240 : 80;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      scroll.scrollTop += event.key === "ArrowDown" ? rowStep : -rowStep;
+      onScroll();
+      return;
+    }
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      scroll.scrollLeft += event.key === "ArrowRight" ? panStep : -panStep;
+      onScroll();
+      return;
+    }
+    if (event.key === "PageDown" || event.key === "PageUp") {
+      event.preventDefault();
+      scroll.scrollTop += event.key === "PageDown" ? Math.max(rowStep, scroll.clientHeight - rowStep) : -Math.max(rowStep, scroll.clientHeight - rowStep);
+      onScroll();
+      return;
+    }
+    if (event.key === "+" || event.key === "=" || event.key === "-") {
+      event.preventDefault();
+      const nextPxPerMs = pxPerMs * (event.key === "-" ? 1 / 1.22 : 1.22);
+      const zoomed = getZoomedViewport({ initialStartMs: opts.initialStartMs, scrollLeft, originScrollLeft: INITIAL_SCROLL_LEFT, anchorX: scroll.clientWidth / 2, oldPxPerMs: pxPerMs, nextPxPerMs, minPxPerMs: opts.minPxPerMs ?? 0.00001, maxPxPerMs: opts.maxPxPerMs ?? 0.002 });
+      pxPerMs = zoomed.pxPerMs;
+      scroll.scrollLeft = zoomed.scrollLeft;
+      scrollLeft = zoomed.scrollLeft;
+      render();
+    }
+  };
   const onClick = (nativeEvent: MouseEvent) => {
     if (!opts.onCellClick) return;
     const rect = scroll.getBoundingClientRect();
@@ -284,6 +326,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   };
   scroll.addEventListener("scroll", onScroll);
   scroll.addEventListener("wheel", onWheel, { passive: false });
+  scroll.addEventListener("keydown", onKeyDown);
   scroll.addEventListener("click", onClick);
   render();
 
@@ -298,6 +341,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     destroy() {
       scroll.removeEventListener("scroll", onScroll);
       scroll.removeEventListener("wheel", onWheel);
+      scroll.removeEventListener("keydown", onKeyDown);
       scroll.removeEventListener("click", onClick);
       root.remove();
     },
