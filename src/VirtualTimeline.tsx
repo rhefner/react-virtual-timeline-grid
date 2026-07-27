@@ -378,7 +378,7 @@ function VirtualTimelineBase<Row extends TimelineRow = TimelineRow, Event extend
       <div className="vtg__corner" aria-hidden={rowHeaderHidden} aria-label="Row header columns" role={rowHeaderHidden ? undefined : "row"}>{rowHeaderHidden ? null : columns.map((column) => <div className="vtg__column-header" key={column.id} role="columnheader" style={{ width: column.width ?? measuredRowHeaderWidth }}>{column.header ?? column.id}</div>)}</div>
       <div className="vtg__time-header" aria-label="Timeline time axis" role="region">
         <div ref={timeHeaderInnerRef} style={{ width: HORIZONTAL_SPACE, height: headerHeight, position: "relative" }}>
-          {ticks.map((tick) => <div className={["vtg__header-tick", tick.major && "vtg__header-tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: headerHeight }}>{tick.label}</div>)}
+          {ticks.map((tick) => <div aria-hidden="true" className={["vtg__header-tick", tick.major && "vtg__header-tick--major"].filter(Boolean).join(" ")} key={tick.key} style={{ left: INITIAL_SCROLL_LEFT + (tick.timeMs - initialStartMs) * pxPerMs, height: headerHeight }}>{tick.label}</div>)}
         </div>
       </div>
       <div className={["vtg__row-header-pane", isResizingRowHeader && "vtg__row-header-pane--resizing"].filter(Boolean).join(" ")} aria-hidden={rowHeaderHidden} aria-label="Timeline row headers" id={rowHeaderPaneId} role="region">

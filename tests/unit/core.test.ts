@@ -18,6 +18,7 @@ describe("framework-agnostic timeline core", () => {
   it("keeps time range math stable for collapsed viewport dimensions", () => {
     expect(viewportTimeRange({ initialStartMs: 1_000, scrollLeft: 900, scrollTop: 0, width: 0, height: 0, pxPerMs: 0.5, originScrollLeft: 1_000 })).toEqual({ startMs: 800, endMs: 802 });
     expect(viewportTimeRange({ initialStartMs: 1_000, scrollLeft: 0, scrollTop: 0, width: 250, height: 0, pxPerMs: 0.25, originScrollLeft: 1_000 })).toEqual({ startMs: -3_000, endMs: -2_000 });
+    expect(viewportTimeRange({ initialStartMs: 1_000, scrollLeft: 900, scrollTop: 0, width: 0, height: 0, pxPerMs: 0, originScrollLeft: 1_000 })).toEqual({ startMs: 900, endMs: 901 });
   });
 
   it("keeps clamp output finite for invalid values", () => {
@@ -41,6 +42,11 @@ describe("framework-agnostic timeline core", () => {
     const minZoom = getZoomedViewport({ initialStartMs: 0, scrollLeft: 1_100, originScrollLeft: 1_000, anchorX: 75, oldPxPerMs: 1, nextPxPerMs: 0.01, minPxPerMs: 0.5, maxPxPerMs: 4 });
     expect(minZoom.pxPerMs).toBe(0.5);
     expect(minZoom.scrollLeft).toBe(1_012.5);
+  });
+
+  it("keeps zoom math finite when the previous scale is invalid", () => {
+    const zoom = getZoomedViewport({ initialStartMs: 0, scrollLeft: 1_100, originScrollLeft: 1_000, anchorX: 50, oldPxPerMs: 0, nextPxPerMs: 2, minPxPerMs: 0.5, maxPxPerMs: 4 });
+    expect(zoom).toEqual({ pxPerMs: 2, scrollLeft: 1_100 });
   });
 
   it("filters events by row and time", () => {
@@ -89,6 +95,18 @@ describe("framework-agnostic timeline core", () => {
     expect(layout.rowLayoutById.get("row-1")?.height).toBeGreaterThan(42);
     expect(getVisibleRowsByLayout(rows.slice(0, 4), layout.rowTops, layout.rowHeights, 0, 50, 0).rows.map((row) => row.id)).toContain("row-1");
     expect(getStackedEventLayout({ id: "b", rowId: "row-1", startMs: 20, endMs: 30 }, layout.rowLayoutById.get("row-1")!, layout.eventLaneById.get("b"), 0, 1_000, 2, 24, 4).top).toBeGreaterThan(6);
+  });
+
+  it("normalizes reversed event durations for lane occupancy", () => {
+    const indexed = indexEventsByRow([
+      { id: "reversed", rowId: "row-0", startMs: 10, endMs: 5 },
+      { id: "overlap", rowId: "row-0", startMs: 8, endMs: 12 },
+      { id: "later", rowId: "row-0", startMs: 20, endMs: 30 },
+    ]);
+    const layout = buildRowLayouts({ rows: rows.slice(0, 1), eventsByRow: indexed, getBaseHeight: () => 42, eventStacking: true, eventLaneHeight: 24, eventLaneGap: 4 });
+    expect(layout.eventLaneById.get("overlap")?.lane).toBe(0);
+    expect(layout.eventLaneById.get("reversed")?.lane).toBe(1);
+    expect(layout.eventLaneById.get("later")?.lane).toBe(0);
   });
 
   it("keeps stacked lane assignment deterministic when event timestamps are invalid", () => {

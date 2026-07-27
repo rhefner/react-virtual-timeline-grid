@@ -60,8 +60,9 @@ function sortableMs(value: number) {
 }
 
 export function viewportTimeRange(viewport: CoreViewport) {
-  const startMs = viewport.initialStartMs + (viewport.scrollLeft - viewport.originScrollLeft) / viewport.pxPerMs;
-  const endMs = startMs + Math.max(1, viewport.width) / viewport.pxPerMs;
+  const pxPerMs = Number.isFinite(viewport.pxPerMs) && viewport.pxPerMs > 0 ? viewport.pxPerMs : 1;
+  const startMs = viewport.initialStartMs + (viewport.scrollLeft - viewport.originScrollLeft) / pxPerMs;
+  const endMs = startMs + Math.max(1, viewport.width) / pxPerMs;
   return { startMs, endMs };
 }
 
@@ -93,7 +94,7 @@ export function buildRowLayouts<Row extends CoreTimelineRow, Event extends CoreT
       for (const event of [...rowEvents].sort((a, b) => sortableMs(a.startMs) - sortableMs(b.startMs) || sortableMs(a.endMs) - sortableMs(b.endMs))) {
         const openLane = laneEnds.findIndex((end) => end < event.startMs);
         const lane = openLane === -1 ? laneEnds.length : openLane;
-        laneEnds[lane] = event.endMs;
+        laneEnds[lane] = Number.isFinite(event.startMs) && Number.isFinite(event.endMs) ? Math.max(event.startMs, event.endMs) : event.endMs;
         eventLaneById.set(event.id, { lane });
       }
     }
@@ -151,7 +152,8 @@ export function getZoomedViewport(args: {
   maxPxPerMs: number;
 }): ZoomResult {
   const pxPerMs = clamp(args.nextPxPerMs, args.minPxPerMs, args.maxPxPerMs);
-  const anchorTime = args.initialStartMs + (args.scrollLeft - args.originScrollLeft + args.anchorX) / args.oldPxPerMs;
+  const oldPxPerMs = Number.isFinite(args.oldPxPerMs) && args.oldPxPerMs > 0 ? args.oldPxPerMs : pxPerMs;
+  const anchorTime = args.initialStartMs + (args.scrollLeft - args.originScrollLeft + args.anchorX) / oldPxPerMs;
   return {
     pxPerMs,
     scrollLeft: args.originScrollLeft + (anchorTime - args.initialStartMs) * pxPerMs - args.anchorX,
