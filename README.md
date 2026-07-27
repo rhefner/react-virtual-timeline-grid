@@ -165,5 +165,5 @@ Current harness covers:
 ```bash
 npm install
 npm run test:all
-npm run dev -- --host 0.0.0.0 --port 5177 --strictPort
+npm run dev -- --host 0.0.0.0 --port 5179 --strictPort
 ```

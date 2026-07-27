@@ -204,6 +204,7 @@ test("row header resizer is keyboard accessible", async ({ page, isMobile }) => 
   const grown = await page.locator(".vtg__corner").boundingBox();
   expect(grown!.width).toBeGreaterThan(before!.width + 20);
   await expect(resizer).toHaveAttribute("aria-valuenow", String(Math.round(grown!.width)));
+  await expect(resizer).toHaveAttribute("aria-valuetext", `${Math.round(grown!.width)} pixels`);
   await page.keyboard.press("Home");
   const min = await page.locator(".vtg__corner").boundingBox();
   expect(min!.width).toBeLessThan(grown!.width - 100);

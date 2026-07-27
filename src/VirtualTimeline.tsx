@@ -391,7 +391,7 @@ function VirtualTimelineBase<Row extends TimelineRow = TimelineRow, Event extend
             })}
           </div>
         </div>
-        {!rowHeaderHidden && rowHeaderResizable ? <div aria-controls={rowHeaderPaneId} aria-label="Resize row header" aria-orientation="vertical" aria-valuemax={rowHeaderMaxWidth} aria-valuemin={rowHeaderMinWidth} aria-valuenow={Math.round(effectiveRowHeaderWidth)} className="vtg__row-resizer" role="separator" tabIndex={0} onKeyDown={onResizeKeyDown} onPointerDown={startResize} /> : null}
+        {!rowHeaderHidden && rowHeaderResizable ? <div aria-controls={rowHeaderPaneId} aria-label="Resize row header" aria-orientation="vertical" aria-valuemax={rowHeaderMaxWidth} aria-valuemin={rowHeaderMinWidth} aria-valuenow={Math.round(effectiveRowHeaderWidth)} aria-valuetext={`${Math.round(effectiveRowHeaderWidth)} pixels`} className="vtg__row-resizer" role="separator" tabIndex={0} onKeyDown={onResizeKeyDown} onPointerDown={startResize} /> : null}
       </div>
       <div aria-describedby={instructionsId} aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight PageUp PageDown + -" aria-label="Timeline viewport" aria-roledescription="timeline" className="vtg__body-scroll" onClick={onBodyClick} onKeyDown={onBodyKeyDown} onPointerDown={onBodyPointerDown} onScroll={onScroll} ref={scrollRef} role="region" tabIndex={0}>
         <div className="vtg__spacer" role="presentation" style={{ width: HORIZONTAL_SPACE, height: totalHeight }}>
