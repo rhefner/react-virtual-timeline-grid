@@ -211,10 +211,12 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     visible.rows.forEach((row) => {
       const rowLayout = rowLayouts.rowLayoutById.get(row.id);
       if (!rowLayout) return;
+      const rowIndex = opts.rows.findIndex((candidate) => candidate.id === row.id);
       const rowHeader = document.createElement("div");
       rowHeader.className = "vtg__row-header";
       rowHeader.id = `vtg-vanilla-row-header-${row.id}`;
       rowHeader.setAttribute("role", "row");
+      rowHeader.setAttribute("aria-rowindex", String(rowIndex + 1));
       rowHeader.style.top = `${rowLayout.top - scrollTop}px`;
       rowHeader.style.height = `${rowLayout.height}px`;
       if (opts.renderRowHeader) appendContent(rowHeader, opts.renderRowHeader(row));
@@ -234,7 +236,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
       const rowEl = document.createElement("div");
       rowEl.className = "vtg__row";
       rowEl.setAttribute("role", "row");
-      rowEl.setAttribute("aria-rowindex", String(opts.rows.findIndex((candidate) => candidate.id === row.id) + 1));
+      rowEl.setAttribute("aria-rowindex", String(rowIndex + 1));
       if (!opts.rowHeaderHidden) rowEl.setAttribute("aria-labelledby", rowHeader.id);
       rowEl.style.top = `${rowLayout.top}px`;
       rowEl.style.height = `${rowLayout.height}px`;

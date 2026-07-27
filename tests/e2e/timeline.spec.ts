@@ -12,6 +12,7 @@ test("renders rows/events and custom left columns", async ({ page }) => {
   await expect(page.getByText("Zoom wheel modifier")).toBeVisible();
   await expect(page.locator(".vtg__column-header", { hasText: "System" })).toBeVisible();
   await expect(page.locator(".vtg__column-header", { hasText: "System" })).toHaveAttribute("role", "columnheader");
+  await expect(page.locator(".vtg__row-header").first()).toHaveAttribute("aria-rowindex", "1");
   await expect(page.locator(".vtg__row-cell").first()).toHaveAttribute("role", "rowheader");
   await expect(page.locator(".vtg__row-cell").nth(1)).toHaveAttribute("role", "gridcell");
   await expect(page.locator(".vtg__row-cell").nth(1)).toHaveAttribute("aria-colindex", "2");
@@ -257,6 +258,7 @@ test("framework toggle, cell clicks, and stacked overlap lanes render", async ({
   await expect(page.getByTestId("vanilla-preview").locator(".vtg")).toBeVisible();
   await expect(page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll")).toHaveAttribute("aria-roledescription", "timeline");
   await expect(page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll")).toHaveAttribute("aria-keyshortcuts", /ArrowUp/);
+  await expect(page.locator("[data-testid='vanilla-preview'] .vtg__row-header").first()).toHaveAttribute("aria-rowindex", "1");
   const vanillaReadout = await page.getByTestId("cell-click-readout").textContent();
   await page.locator("[data-testid='vanilla-preview'] .vtg__body-scroll").evaluate((grid) => {
     const rect = grid.getBoundingClientRect();
