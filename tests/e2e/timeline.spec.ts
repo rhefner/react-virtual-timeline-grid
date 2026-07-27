@@ -276,3 +276,15 @@ test("framework toggle, cell clicks, and stacked overlap lanes render", async ({
   });
   expect(visibleHeaderCount).toBeGreaterThan(3);
 });
+
+test("overlay events fit variable-height rows", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("stack overlapping events").uncheck();
+  const firstRow = page.locator(".vtg__row").first();
+  const rowBox = await firstRow.boundingBox();
+  const eventBox = await firstRow.locator(".vtg__event").first().boundingBox();
+  expect(rowBox).not.toBeNull();
+  expect(eventBox).not.toBeNull();
+  expect(eventBox!.height).toBeGreaterThanOrEqual(rowBox!.height - 13);
+  expect(eventBox!.height).toBeLessThanOrEqual(rowBox!.height - 11);
+});

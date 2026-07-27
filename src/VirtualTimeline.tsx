@@ -355,7 +355,7 @@ export function VirtualTimeline<Row extends TimelineRow = TimelineRow, Event ext
               const rowIndex = rows.findIndex((candidate) => candidate.id === row.id);
               const rowLayout = rowLayouts.rowLayoutById.get(row.id)!;
               return <div aria-labelledby={rowHeaderHidden ? undefined : `vtg-row-header-${row.id}`} aria-rowindex={rowIndex + 1} className={["vtg__row", row.className].filter(Boolean).join(" ")} key={row.id} role="row" style={{ top: rowLayout.top, height: rowLayout.height }}>{(visibleEventsByRow.get(row.id) ?? []).map((event) => {
-                const layout = eventStacking === "stack" ? getStackedEventLayout(event, rowLayout, rowLayouts.eventLaneById.get(event.id), initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, eventLaneHeight, eventLaneGap) : getEventLayout(event, rowIndex, initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, keyboardRowStep);
+                const layout = eventStacking === "stack" ? getStackedEventLayout(event, rowLayout, rowLayouts.eventLaneById.get(event.id), initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, eventLaneHeight, eventLaneGap) : getEventLayout(event, rowIndex, initialStartMs, INITIAL_SCROLL_LEFT, pxPerMs, rowLayout.height);
                 return <EventItem event={event} key={event.id} layout={eventStacking === "stack" ? { ...layout, top: layout.top - rowLayout.top } : { ...layout, top: 6 }} onClick={onEventClick} renderEvent={renderEvent} />;
               })}</div>;
             })}
