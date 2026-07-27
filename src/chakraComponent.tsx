@@ -1,3 +1,5 @@
+"use client";
+
 import { Box, type BoxProps } from "@chakra-ui/react";
 import { forwardRef, useMemo, type ComponentType, type ReactElement, type ReactNode, type Ref } from "react";
 import { VirtualTimeline } from "./VirtualTimeline";
