@@ -59,6 +59,9 @@ export interface VanillaTimelineHandle<Row extends TimelineRow = TimelineRow, Ev
 
 const HORIZONTAL_SPACE = 2_000_000;
 const INITIAL_SCROLL_LEFT = HORIZONTAL_SPACE / 2;
+const DEFAULT_INITIAL_PX_PER_MS = 0.00012;
+const DEFAULT_MIN_PX_PER_MS = 0.000002;
+const DEFAULT_MAX_PX_PER_MS = 0.08;
 let vanillaTimelineId = 0;
 const DEFAULT_THEME: TimelineThemeTokens = {
   bg: "#0b1020",
@@ -101,8 +104,8 @@ function applyTheme(root: HTMLElement, theme: Partial<TimelineThemeTokens> | und
 }
 
 export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent>(container: HTMLElement, options: VanillaTimelineOptions<Row, Event>): VanillaTimelineHandle<Row, Event> {
-  let opts = { initialPxPerMs: 0.00012, minPxPerMs: 0.000002, maxPxPerMs: 0.08, eventStacking: "overlay" as const, eventLaneHeight: 24, eventLaneGap: 4, headerHeight: 44, rowHeaderWidth: 220, overscanRows: 8, zoomWheelModifier: "ctrlOrMeta" as const, ...options };
-  let pxPerMs = opts.initialPxPerMs ?? 0.00012;
+  let opts = { initialPxPerMs: DEFAULT_INITIAL_PX_PER_MS, minPxPerMs: DEFAULT_MIN_PX_PER_MS, maxPxPerMs: DEFAULT_MAX_PX_PER_MS, eventStacking: "overlay" as const, eventLaneHeight: 24, eventLaneGap: 4, headerHeight: 44, rowHeaderWidth: 220, overscanRows: 8, zoomWheelModifier: "ctrlOrMeta" as const, ...options };
+  let pxPerMs = opts.initialPxPerMs ?? DEFAULT_INITIAL_PX_PER_MS;
   let scrollTop = 0;
   let scrollLeft = INITIAL_SCROLL_LEFT;
   let lastViewportKey = "";
@@ -275,7 +278,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     event.preventDefault();
     const rect = scroll.getBoundingClientRect();
     const nextPxPerMs = pxPerMs * (event.deltaY < 0 ? 1.15 : 1 / 1.15);
-    const zoomed = getZoomedViewport({ initialStartMs: opts.initialStartMs, scrollLeft, originScrollLeft: INITIAL_SCROLL_LEFT, anchorX: event.clientX - rect.left, oldPxPerMs: pxPerMs, nextPxPerMs, minPxPerMs: opts.minPxPerMs ?? 0.00001, maxPxPerMs: opts.maxPxPerMs ?? 0.002 });
+    const zoomed = getZoomedViewport({ initialStartMs: opts.initialStartMs, scrollLeft, originScrollLeft: INITIAL_SCROLL_LEFT, anchorX: event.clientX - rect.left, oldPxPerMs: pxPerMs, nextPxPerMs, minPxPerMs: opts.minPxPerMs ?? DEFAULT_MIN_PX_PER_MS, maxPxPerMs: opts.maxPxPerMs ?? DEFAULT_MAX_PX_PER_MS });
     pxPerMs = zoomed.pxPerMs;
     scroll.scrollLeft = zoomed.scrollLeft;
     scrollLeft = zoomed.scrollLeft;
@@ -305,7 +308,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     if (event.key === "+" || event.key === "=" || event.key === "-") {
       event.preventDefault();
       const nextPxPerMs = pxPerMs * (event.key === "-" ? 1 / 1.22 : 1.22);
-      const zoomed = getZoomedViewport({ initialStartMs: opts.initialStartMs, scrollLeft, originScrollLeft: INITIAL_SCROLL_LEFT, anchorX: scroll.clientWidth / 2, oldPxPerMs: pxPerMs, nextPxPerMs, minPxPerMs: opts.minPxPerMs ?? 0.00001, maxPxPerMs: opts.maxPxPerMs ?? 0.002 });
+      const zoomed = getZoomedViewport({ initialStartMs: opts.initialStartMs, scrollLeft, originScrollLeft: INITIAL_SCROLL_LEFT, anchorX: scroll.clientWidth / 2, oldPxPerMs: pxPerMs, nextPxPerMs, minPxPerMs: opts.minPxPerMs ?? DEFAULT_MIN_PX_PER_MS, maxPxPerMs: opts.maxPxPerMs ?? DEFAULT_MAX_PX_PER_MS });
       pxPerMs = zoomed.pxPerMs;
       scroll.scrollLeft = zoomed.scrollLeft;
       scrollLeft = zoomed.scrollLeft;

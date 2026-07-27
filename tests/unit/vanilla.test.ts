@@ -113,6 +113,27 @@ describe("vanilla timeline adapter", () => {
     container.remove();
   });
 
+  it("keeps React-matched default zoom bounds when optional bounds are cleared", () => {
+    const container = sizedContainer();
+    const handle = createVirtualTimelineGrid(container, {
+      rows,
+      events: [{ id: "event-1", rowId: "row-1", startMs: initialStartMs, endMs: initialStartMs + 60_000, title: "Deploy" }],
+      initialStartMs,
+      initialPxPerMs: 0.079,
+    });
+    const scroll = sizeScroll(container);
+    handle.update({ minPxPerMs: undefined, maxPxPerMs: undefined });
+
+    const beforeWidth = Number.parseFloat((container.querySelector(".vtg__event") as HTMLElement).style.width);
+    scroll.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "+" }));
+    const zoomedWidth = Number.parseFloat((container.querySelector(".vtg__event") as HTMLElement).style.width);
+    expect(zoomedWidth).toBeGreaterThan(beforeWidth);
+    expect(zoomedWidth).toBeLessThanOrEqual(60_000 * 0.08);
+
+    handle.destroy();
+    container.remove();
+  });
+
   it("mirrors React row-header-hidden styling state and default zoom bounds", () => {
     const container = sizedContainer();
     const handle = createVirtualTimelineGrid(container, {
