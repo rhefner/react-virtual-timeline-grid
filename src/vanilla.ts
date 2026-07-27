@@ -240,6 +240,8 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
     if (opts.rows.length === 0 && opts.emptyContent) {
       const empty = document.createElement("div");
       empty.className = "vtg__empty";
+      empty.setAttribute("aria-live", "polite");
+      empty.setAttribute("role", "status");
       appendContent(empty, opts.emptyContent);
       canvas.append(empty);
     }

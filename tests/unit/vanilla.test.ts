@@ -93,6 +93,26 @@ describe("vanilla timeline adapter", () => {
     container.remove();
   });
 
+  it("announces the vanilla empty state as status text", () => {
+    const container = sizedContainer();
+    const handle = createVirtualTimelineGrid(container, {
+      rows: [],
+      events: [],
+      initialStartMs,
+      emptyContent: "No rows available",
+    });
+    sizeScroll(container);
+    handle.update({});
+
+    const empty = container.querySelector(".vtg__empty");
+    expect(empty?.getAttribute("role")).toBe("status");
+    expect(empty?.getAttribute("aria-live")).toBe("polite");
+    expect(empty?.textContent).toBe("No rows available");
+
+    handle.destroy();
+    container.remove();
+  });
+
   it("matches React adapter features for columns, variable rows, stacked events, clicks, zoom, viewport, and theme", () => {
     const container = sizedContainer();
     const onCellClick = vi.fn();
