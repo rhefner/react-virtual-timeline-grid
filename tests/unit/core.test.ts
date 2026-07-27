@@ -84,4 +84,16 @@ describe("framework-agnostic timeline core", () => {
     expect(getVisibleRowsByLayout(rows.slice(0, 4), layout.rowTops, layout.rowHeights, 0, 50, 0).rows.map((row) => row.id)).toContain("row-1");
     expect(getStackedEventLayout({ id: "b", rowId: "row-1", startMs: 20, endMs: 30 }, layout.rowLayoutById.get("row-1")!, layout.eventLaneById.get("b"), 0, 1_000, 2, 24, 4).top).toBeGreaterThan(6);
   });
+
+  it("keeps stacked lane assignment deterministic when event timestamps are invalid", () => {
+    const indexed = indexEventsByRow([
+      { id: "invalid", rowId: "row-1", startMs: Number.NaN, endMs: Number.NaN },
+      { id: "early", rowId: "row-1", startMs: 10, endMs: 20 },
+      { id: "later", rowId: "row-1", startMs: 30, endMs: 40 },
+    ]);
+    const layout = buildRowLayouts({ rows: rows.slice(0, 2), eventsByRow: indexed, getBaseHeight: () => 42, eventStacking: true, eventLaneHeight: 24, eventLaneGap: 4 });
+    expect(layout.eventLaneById.get("early")?.lane).toBe(0);
+    expect(layout.eventLaneById.get("later")?.lane).toBe(0);
+    expect(layout.eventLaneById.get("invalid")?.lane).toBe(1);
+  });
 });

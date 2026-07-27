@@ -4,16 +4,23 @@ import "@radix-ui/themes/styles.css";
 import { Box, Theme } from "@radix-ui/themes";
 import { cva } from "class-variance-authority";
 import clsx from "clsx";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { twMerge } from "tailwind-merge";
 import { createRoot as createSolidRoot, createSignal } from "solid-js";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { VirtualTimeline, type TimelineEvent, type TimelineRow } from "../../src";
 import { createVirtualTimelineGrid } from "../../src/vanilla";
 
 const start = Date.UTC(2026, 0, 1);
 const rows: TimelineRow[] = [{ id: "a", label: "Alpha" }];
 const events: TimelineEvent[] = [{ id: "e", rowId: "a", startMs: start, endMs: start + 60_000, title: "Event" }];
+
+class ResizeObserverMock {
+  observe() {}
+  disconnect() {}
+}
 
 describe("framework and styling compatibility", () => {
   it("lets Solid own lifecycle while using the vanilla adapter", () => {
@@ -57,5 +64,25 @@ describe("framework and styling compatibility", () => {
     expect(html).toContain("rounded-xl border bg-background text-foreground");
     expect(html).toContain("rounded-md border bg-sky-500 text-white");
     expect(html).toContain("vtg__event");
+  });
+
+  it("fires an event click callback once through the timeline hit target", async () => {
+    globalThis.ResizeObserver ??= ResizeObserverMock as unknown as typeof ResizeObserver;
+    (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const container = document.createElement("div");
+    document.body.append(container);
+    const onEventClick = vi.fn();
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(<VirtualTimeline rows={rows} events={events} initialStartMs={start} onEventClick={onEventClick} />);
+    });
+
+    container.querySelector<HTMLButtonElement>(".vtg__event")?.click();
+    expect(onEventClick).toHaveBeenCalledTimes(1);
+    expect(onEventClick.mock.calls[0][0]).toMatchObject({ id: "e" });
+
+    await act(async () => root.unmount());
+    container.remove();
   });
 });

@@ -55,6 +55,10 @@ export function intersects(startA: number, endA: number, startB: number, endB: n
   return startA <= endB && endA >= startB;
 }
 
+function sortableMs(value: number) {
+  return Number.isFinite(value) ? value : Number.POSITIVE_INFINITY;
+}
+
 export function viewportTimeRange(viewport: CoreViewport) {
   const startMs = viewport.initialStartMs + (viewport.scrollLeft - viewport.originScrollLeft) / viewport.pxPerMs;
   const endMs = startMs + Math.max(1, viewport.width) / viewport.pxPerMs;
@@ -86,7 +90,7 @@ export function buildRowLayouts<Row extends CoreTimelineRow, Event extends CoreT
     const rowEvents = args.eventsByRow.get(row.id) ?? [];
     const laneEnds: number[] = [];
     if (args.eventStacking) {
-      for (const event of [...rowEvents].sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs)) {
+      for (const event of [...rowEvents].sort((a, b) => sortableMs(a.startMs) - sortableMs(b.startMs) || sortableMs(a.endMs) - sortableMs(b.endMs))) {
         const openLane = laneEnds.findIndex((end) => end < event.startMs);
         const lane = openLane === -1 ? laneEnds.length : openLane;
         laneEnds[lane] = event.endMs;
