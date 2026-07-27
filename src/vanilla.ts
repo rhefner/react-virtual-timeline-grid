@@ -101,7 +101,7 @@ function applyTheme(root: HTMLElement, theme: Partial<TimelineThemeTokens> | und
 }
 
 export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow, Event extends TimelineEvent = TimelineEvent>(container: HTMLElement, options: VanillaTimelineOptions<Row, Event>): VanillaTimelineHandle<Row, Event> {
-  let opts = { initialPxPerMs: 0.00012, minPxPerMs: 0.00001, maxPxPerMs: 0.002, eventStacking: "overlay" as const, eventLaneHeight: 24, eventLaneGap: 4, headerHeight: 44, rowHeaderWidth: 220, overscanRows: 8, zoomWheelModifier: "ctrlOrMeta" as const, ...options };
+  let opts = { initialPxPerMs: 0.00012, minPxPerMs: 0.000002, maxPxPerMs: 0.08, eventStacking: "overlay" as const, eventLaneHeight: 24, eventLaneGap: 4, headerHeight: 44, rowHeaderWidth: 220, overscanRows: 8, zoomWheelModifier: "ctrlOrMeta" as const, ...options };
   let pxPerMs = opts.initialPxPerMs ?? 0.00012;
   let scrollTop = 0;
   let scrollLeft = INITIAL_SCROLL_LEFT;
@@ -143,7 +143,7 @@ export function createVirtualTimelineGrid<Row extends TimelineRow = TimelineRow,
   const getHeaderWidth = () => opts.rowHeaderHidden ? 0 : opts.rowHeaderWidth ?? 220;
 
   function syncChrome() {
-    root.className = ["vtg", opts.className].filter(Boolean).join(" ");
+    root.className = ["vtg", opts.rowHeaderHidden && "vtg--row-header-hidden", opts.className].filter(Boolean).join(" ");
     root.style.setProperty("--vtg-row-header-width", `${getHeaderWidth()}px`);
     root.style.setProperty("--vtg-header-height", `${opts.headerHeight}px`);
     root.style.gridTemplateColumns = opts.rowHeaderHidden ? "0px 1fr" : "var(--vtg-row-header-width) 1fr";

@@ -113,6 +113,31 @@ describe("vanilla timeline adapter", () => {
     container.remove();
   });
 
+  it("mirrors React row-header-hidden styling state and default zoom bounds", () => {
+    const container = sizedContainer();
+    const handle = createVirtualTimelineGrid(container, {
+      rows,
+      events: [{ id: "event-1", rowId: "row-1", startMs: initialStartMs, endMs: initialStartMs + 60_000, title: "Deploy" }],
+      initialStartMs,
+      initialPxPerMs: 0.002,
+      rowHeaderHidden: true,
+    });
+    const scroll = sizeScroll(container);
+    handle.update({});
+
+    expect(handle.element.classList.contains("vtg--row-header-hidden")).toBe(true);
+    expect(container.querySelector(".vtg__row")?.getAttribute("aria-labelledby")).toBeNull();
+    const beforeWidth = Number.parseFloat((container.querySelector(".vtg__event") as HTMLElement).style.width);
+    scroll.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "+" }));
+    expect(Number.parseFloat((container.querySelector(".vtg__event") as HTMLElement).style.width)).toBeGreaterThan(beforeWidth);
+
+    handle.update({ rowHeaderHidden: false });
+    expect(handle.element.classList.contains("vtg--row-header-hidden")).toBe(false);
+
+    handle.destroy();
+    container.remove();
+  });
+
   it("matches React adapter features for columns, variable rows, stacked events, clicks, zoom, viewport, and theme", () => {
     const container = sizedContainer();
     const onCellClick = vi.fn();
