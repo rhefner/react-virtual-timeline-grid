@@ -6,7 +6,7 @@
   --vtg-text: #e5e7eb;
   --vtg-muted: #94a3b8;
   --vtg-event: #38bdf8;
-  --vtg-event-text: white;
+  --vtg-event-text: #082f49;
   --vtg-radius: 12px;
   --vtg-font: 13px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: var(--vtg-bg);
